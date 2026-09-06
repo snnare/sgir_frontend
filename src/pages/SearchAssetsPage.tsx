@@ -5,7 +5,7 @@ import {
   Chip, IconButton, Tooltip, CircularProgress, Skeleton,
   Button, Menu, MenuItem, ListItemIcon, ListItemText,
   Dialog, DialogTitle, DialogContent, DialogActions, Grid,
-  Alert
+  Alert, TextField
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StorageIcon from '@mui/icons-material/Storage';
@@ -19,11 +19,16 @@ import ViewCompactIcon from '@mui/icons-material/ViewCompact';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import DownloadIcon from '@mui/icons-material/Download';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
+import SaveIcon from '@mui/icons-material/Save';
 import api from '../api/client';
-import { getAssets, discoverAllInventory } from '../api/infrastructureService';
+import { getAssets, discoverAllInventory, deleteBaseDatos, deleteInstance, updateInstance, getInstances } from '../api/infrastructureService';
 import { type Asset, type GlobalDiscoveryResponse } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
 import { useAlertStore } from '../store/useAlertStore';
+import { useConfirmStore } from '../store/useConfirmStore';
+import { useInfrastructureStore } from '../store/useInfrastructureStore';
 import { DiscoveryWizard } from '../components/DiscoveryWizard';
 import { FilterBar } from '../components/FilterBar';
 
@@ -57,6 +62,13 @@ export const SearchAssetsPage = () => {
 
   const { showNotification } = useNotificationStore();
   const { showAlert } = useAlertStore();
+  const { confirmAction } = useConfirmStore();
+  const { servers, dbmsList, fetchServers, fetchDbmsList } = useInfrastructureStore();
+
+  useEffect(() => {
+    if (servers.length === 0) fetchServers();
+    if (dbmsList.length === 0) fetchDbmsList();
+  }, [servers.length, dbmsList.length, fetchServers, fetchDbmsList]);
 
   const handleMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -188,6 +200,138 @@ export const SearchAssetsPage = () => {
     fetchAllAssets();
   };
 
+  const handleDeleteAsset = (id: number, name: string) => {
+    confirmAction({
+      title: '¿Eliminar Base de Datos?',
+      description: `¿Está seguro de que desea eliminar la base de datos "${name}" del inventario de la CMDB? Esta acción es irreversible y podría afectar las políticas de respaldo asociadas.`,
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+      severity: 'error',
+      onConfirm: async () => {
+        try {
+          await deleteBaseDatos(id);
+          showNotification(`Base de datos "${name}" eliminada exitosamente`, 'success');
+          fetchAllAssets();
+        } catch (error: any) {
+          console.error('Error deleting database:', error);
+          showNotification(error.response?.data?.detail || 'Error al eliminar la base de datos', 'error');
+        }
+      }
+    });
+  };
+
+  const handleDeleteInstance = (id: number, name: string) => {
+    confirmAction({
+      title: '¿Eliminar Instancia DBMS?',
+      description: `¿Está seguro de que desea eliminar la instancia "${name}" del inventario de la CMDB? Esta acción eliminará permanentemente la instancia y todas sus bases de datos asociadas de forma irreversible.`,
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+      severity: 'error',
+      onConfirm: async () => {
+        try {
+          await deleteInstance(id);
+          showNotification(`Instancia "${name}" eliminada exitosamente`, 'success');
+          fetchAllAssets();
+        } catch (error: any) {
+          console.error('Error deleting instance:', error);
+          showNotification(error.response?.data?.detail || 'Error al eliminar la instancia', 'error');
+        }
+      }
+    });
+  };
+
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingInstance, setEditingInstance] = useState<any>(null);
+  const [editName, setEditName] = useState('');
+  const [editPort, setEditPort] = useState('');
+  const [editStatus, setEditStatus] = useState('1');
+  const [editSid, setEditSid] = useState('');
+  const [editServiceName, setEditServiceName] = useState('');
+  const [editAuthSource, setEditAuthSource] = useState('');
+  const [editCustomParams, setEditCustomParams] = useState('');
+  const [savingInstance, setSavingInstance] = useState(false);
+
+  const handleEditInstance = async (id: number) => {
+    try {
+      showNotification('Cargando detalles de la instancia...', 'info');
+      const allInstances = await getInstances();
+      const inst = allInstances.find(i => i.id_instancia === id);
+      if (!inst) {
+        showNotification('No se encontró la instancia', 'error');
+        return;
+      }
+      setEditingInstance(inst);
+      setEditName(inst.nombre_instancia);
+      setEditPort(String(inst.puerto));
+      setEditStatus(String(inst.id_estado_instancia ?? inst.id_estado ?? 1));
+      
+      const connParams = inst.parametros_conexion || {};
+      setEditSid(connParams.sid || '');
+      setEditServiceName(connParams.service_name || '');
+      setEditAuthSource(connParams.authSource || '');
+      
+      // JSON personalizado sin sid/service_name/authSource
+      const { sid: _, service_name: __, authSource: ___, ...rest } = connParams;
+      setEditCustomParams(Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : '');
+      
+      setEditDialogOpen(true);
+    } catch (error) {
+      console.error('Error loading instance details:', error);
+      showNotification('Error al obtener los detalles de la instancia', 'error');
+    }
+  };
+
+  const handleSaveInstance = async () => {
+    if (!editingInstance) return;
+    if (!editName.trim() || !editPort.trim()) {
+      showNotification('Nombre y puerto son requeridos', 'warning');
+      return;
+    }
+
+    let parametros_conexion: any = {};
+    const dbmsObj = dbmsList.find(d => d.id_dbms === editingInstance.id_dbms);
+    const dbmsName = dbmsObj?.nombre_dbms.toLowerCase() || '';
+
+    if (dbmsName.includes('oracle')) {
+      if (editSid.trim()) parametros_conexion.sid = editSid.trim();
+      if (editServiceName.trim()) parametros_conexion.service_name = editServiceName.trim();
+    } else if (dbmsName.includes('mongo')) {
+      if (editAuthSource.trim()) parametros_conexion.authSource = editAuthSource.trim();
+    }
+
+    if (editCustomParams.trim()) {
+      try {
+        const parsed = JSON.parse(editCustomParams);
+        parametros_conexion = { ...parametros_conexion, ...parsed };
+      } catch (err) {
+        showNotification('Parámetros avanzados JSON inválidos. Ingrese un JSON correcto.', 'error');
+        return;
+      }
+    }
+
+    const payload = {
+      nombre_instancia: editName.trim(),
+      puerto: Number(editPort),
+      id_estado_instancia: Number(editStatus),
+      id_servidor: editingInstance.id_servidor,
+      id_dbms: editingInstance.id_dbms,
+      parametros_conexion: Object.keys(parametros_conexion).length > 0 ? parametros_conexion : null
+    };
+
+    setSavingInstance(true);
+    try {
+      await updateInstance(editingInstance.id_instancia, payload);
+      showNotification('Instancia DBMS actualizada correctamente', 'success');
+      setEditDialogOpen(false);
+      fetchAllAssets();
+    } catch (error: any) {
+      console.error('Error updating instance:', error);
+      showNotification(error.response?.data?.detail || 'Error al actualizar la instancia', 'error');
+    } finally {
+      setSavingInstance(false);
+    }
+  };
+
 
   const filteredData = useMemo(() => {
     if (viewMode === 'detailed') {
@@ -195,6 +339,7 @@ export const SearchAssetsPage = () => {
       const flattened = assets.flatMap(item => 
         item.bases_de_datos.map(db => ({
           ...item,
+          id_base_datos: db.id_base_datos,
           base_datos: db.nombre,
           estado_bd: db.estado,
           tamano_mb: db.tamano_mb,
@@ -735,7 +880,48 @@ export const SearchAssetsPage = () => {
                       </TableCell>
                     </>
                   )}
-                  <TableCell />
+                  <TableCell align="right">
+                    {viewMode === 'detailed' && (row as any).id_base_datos && (
+                      <Tooltip title="Eliminar Base de Datos">
+                        <span>
+                          <IconButton 
+                            size="small" 
+                            color="error" 
+                            onClick={() => handleDeleteAsset((row as any).id_base_datos, (row as any).base_datos)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    )}
+                    {viewMode === 'compressed' && (row as any).id_instancia && (
+                      <>
+                        <Tooltip title="Editar Instancia DBMS">
+                          <span>
+                            <IconButton 
+                              size="small" 
+                              color="primary" 
+                              onClick={() => handleEditInstance((row as any).id_instancia)}
+                              sx={{ mr: 1 }}
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                        <Tooltip title="Eliminar Instancia DBMS">
+                          <span>
+                            <IconButton 
+                              size="small" 
+                              color="error" 
+                              onClick={() => handleDeleteInstance((row as any).id_instancia, (row as any).instancia)}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      </>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
@@ -751,6 +937,115 @@ export const SearchAssetsPage = () => {
         </Table>
         )}
       </TableContainer>
+
+      {/* --- DIALOGO DE EDICIÓN DE INSTANCIA --- */}
+      <Dialog 
+        open={editDialogOpen} 
+        onClose={() => setEditDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
+      >
+        <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <EditIcon color="primary" /> Editar Instancia DBMS
+        </DialogTitle>
+        <DialogContent dividers>
+          {editingInstance && (
+            <Stack spacing={3} sx={{ mt: 1 }}>
+              <TextField
+                required
+                fullWidth
+                label="Nombre de la Instancia"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+              <TextField
+                required
+                fullWidth
+                label="Puerto de Conexión"
+                type="number"
+                value={editPort}
+                onChange={(e) => setEditPort(e.target.value)}
+              />
+              
+              {/* Parámetros Oracle */}
+              {dbmsList.find(d => d.id_dbms === editingInstance.id_dbms)?.nombre_dbms.toLowerCase().includes('oracle') && (
+                <Box sx={{ p: 2, border: '1px solid', borderColor: 'primary.light', borderRadius: 2, bgcolor: 'action.hover' }}>
+                  <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800, mb: 1.5 }}>
+                    Parámetros Oracle (SID / Service Name)
+                  </Typography>
+                  <Stack spacing={2}>
+                    <TextField
+                      fullWidth
+                      label="System Identifier (SID)"
+                      value={editSid}
+                      onChange={(e) => setEditSid(e.target.value)}
+                    />
+                    <TextField
+                      fullWidth
+                      label="Nombre del Servicio (Service Name)"
+                      value={editServiceName}
+                      onChange={(e) => setEditServiceName(e.target.value)}
+                    />
+                  </Stack>
+                </Box>
+              )}
+
+              {/* Parámetros Mongo */}
+              {dbmsList.find(d => d.id_dbms === editingInstance.id_dbms)?.nombre_dbms.toLowerCase().includes('mongo') && (
+                <Box sx={{ p: 2, border: '1px solid', borderColor: 'primary.light', borderRadius: 2, bgcolor: 'action.hover' }}>
+                  <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800, mb: 1.5 }}>
+                    Parámetros MongoDB
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    label="Base de Datos de Autenticación (authSource)"
+                    value={editAuthSource}
+                    onChange={(e) => setEditAuthSource(e.target.value)}
+                  />
+                </Box>
+              )}
+
+              <TextField
+                fullWidth
+                multiline
+                rows={3}
+                label="Parámetros Avanzados JSON Libres"
+                placeholder='{\n  "timeout": 5000\n}'
+                value={editCustomParams}
+                onChange={(e) => setEditCustomParams(e.target.value)}
+                helperText="Debe ser un objeto JSON válido o vacío"
+                sx={{ fontFamily: 'monospace' }}
+              />
+
+              <TextField
+                select
+                fullWidth
+                label="Estado de la Instancia"
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+              >
+                <MenuItem value="1">Activo</MenuItem>
+                <MenuItem value="2">Inactivo</MenuItem>
+              </TextField>
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2.5 }}>
+          <Button onClick={() => setEditDialogOpen(false)} disabled={savingInstance} sx={{ fontWeight: 700 }}>
+            Cancelar
+          </Button>
+          <Button 
+            variant="contained" 
+            onClick={handleSaveInstance} 
+            disabled={savingInstance} 
+            startIcon={savingInstance ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+            sx={{ fontWeight: 700, borderRadius: 2 }}
+          >
+            Guardar Cambios
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

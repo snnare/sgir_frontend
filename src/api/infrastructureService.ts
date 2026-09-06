@@ -210,3 +210,12 @@ export const getPartitionsByServer = async (serverId: number): Promise<Partition
 export const deletePartition = async (partitionId: number): Promise<void> => {
     await api.delete(`/crud/particiones/${partitionId}`);
 };
+
+export const deleteBaseDatos = async (id: number): Promise<void> => {
+    await api.delete(`/crud/bases-de-datos/${id}`);
+};
+
+export const updateInstance = async (id: number, instanceData: any): Promise<Instance> => {
+    const { data } = await api.put(`/crud/instancias/${id}`, instanceData);
+    return InstanceSchema.parse(data);
+};

@@ -111,7 +111,7 @@ export const LoginForm = () => {
           }
           label={
             <Typography variant="body2" color="text.secondary">
-              Mantener sesión iniciada (7 días)
+              Recuerdame
             </Typography>
           }
         />

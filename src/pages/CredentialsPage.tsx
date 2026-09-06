@@ -153,7 +153,7 @@ export const CredentialsPage = () => {
           </Stack>
         }
         filters={[
-          { label: `Todas (${credentials.length})`, value: 'all' },
+          { label: `Todas`, value: 'all' },
           { label: 'SSH', value: 1 },
           { label: 'Base de Datos', value: 2 },
         ]}

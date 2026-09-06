@@ -373,6 +373,11 @@ export const ServerDetailsPage = () => {
     return { labelShort, labelFull, value };
   };
 
+  // Obtener las 10 alertas más recientes
+  const recentAlerts = [...alerts]
+    .sort((a, b) => new Date(b.fecha_alerta || 0).getTime() - new Date(a.fecha_alerta || 0).getTime())
+    .slice(0, 10);
+
   return (
     <Box sx={{ animation: 'fadeIn 0.5s ease-in-out' }}>
       {/* HEADER PRINCIPAL */}
@@ -645,189 +650,210 @@ export const ServerDetailsPage = () => {
                 </Typography>
               </Box>
             ) : (
-              <Grid container spacing={3}>
-                {instances.map((instance) => {
-                  const instanceMetrics = dbLiveMetricsUnified[instance.id_instancia] as ParsedDBLiveMetrics | undefined;
-                  const dbmsName = getDbmsName(instance.id_dbms);
-                  const isOnline = instanceMetrics?.status === 'online';
-                  const details = getEngineDetails(dbmsName, instanceMetrics);
-                  const instStatusColor = isOnline ? '#22c55e' : (instanceMetrics?.status === 'offline' ? '#ef4444' : '#64748b');
+              <Box
+                sx={{
+                  maxHeight: 550,
+                  overflowY: 'auto',
+                  pr: 1,
+                  '&::-webkit-scrollbar': {
+                    width: '6px',
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    background: 'transparent',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    background: (theme) => theme.palette.divider,
+                    borderRadius: '3px',
+                  },
+                  '&::-webkit-scrollbar-thumb:hover': {
+                    background: (theme) => theme.palette.action.selected,
+                  },
+                }}
+              >
+                <Grid container spacing={3}>
+                  {instances.map((instance) => {
+                    const instanceMetrics = dbLiveMetricsUnified[instance.id_instancia] as ParsedDBLiveMetrics | undefined;
+                    const dbmsName = getDbmsName(instance.id_dbms);
+                    const isOnline = instanceMetrics?.status === 'online';
+                    const details = getEngineDetails(dbmsName, instanceMetrics);
+                    const instStatusColor = isOnline ? '#22c55e' : (instanceMetrics?.status === 'offline' ? '#ef4444' : '#64748b');
 
-                  // Formatear uptime del DBMS si existe
-                  let dbUptimeStr = 'No disponible';
-                  if (isOnline && instanceMetrics?.uptime) {
-                    const upt = instanceMetrics.uptime;
-                    const d = Math.floor(upt / (24 * 3600));
-                    const h = Math.floor((upt % (24 * 3600)) / 3600);
-                    const m = Math.floor((upt % 3600) / 60);
-                    dbUptimeStr = d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
-                  }
+                    // Formatear uptime del DBMS si existe
+                    let dbUptimeStr = 'No disponible';
+                    if (isOnline && instanceMetrics?.uptime) {
+                      const upt = instanceMetrics.uptime;
+                      const d = Math.floor(upt / (24 * 3600));
+                      const h = Math.floor((upt % (24 * 3600)) / 3600);
+                      const m = Math.floor((upt % 3600) / 60);
+                      dbUptimeStr = d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
+                    }
 
-                  return (
-                    <Grid size={{ xs: 12 }} key={instance.id_instancia}>
-                      <Paper 
-                        variant="outlined" 
-                        sx={{ 
-                          p: 3, 
-                          borderRadius: 3,
-                          transition: 'all 0.2s ease',
-                          '&:hover': { 
-                            boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
-                            borderColor: 'primary.light'
-                          }
-                        }}
-                      >
-                        {/* Cabecera de la Instancia */}
-                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-                          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                            <Box 
-                              sx={{ 
-                                width: 8, 
-                                height: 8, 
-                                borderRadius: '50%', 
-                                bgcolor: instStatusColor,
-                                boxShadow: isOnline ? `0 0 8px ${instStatusColor}80` : 'none',
-                                animation: isOnline ? 'ledPulse 2s infinite ease-in-out' : 'none',
-                                flexShrink: 0
-                              }} 
-                            />
-                            <Box>
-                              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontFamily: '"JetBrains Mono", monospace' }}>
-                                {instance.nombre_instancia}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                Motor: {dbmsName} | Puerto: {instance.puerto} {instance.parametros_conexion ? `| Params: ${JSON.stringify(instance.parametros_conexion)}` : ''}
+                    return (
+                      <Grid size={{ xs: 12 }} key={instance.id_instancia}>
+                        <Paper 
+                          variant="outlined" 
+                          sx={{ 
+                            p: 3, 
+                            borderRadius: 3,
+                            transition: 'all 0.2s ease',
+                            '&:hover': { 
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.06)',
+                              borderColor: 'primary.light'
+                            }
+                          }}
+                        >
+                          {/* Cabecera de la Instancia */}
+                          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
+                            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                              <Box 
+                                sx={{ 
+                                  width: 8, 
+                                  height: 8, 
+                                  borderRadius: '50%', 
+                                  bgcolor: instStatusColor,
+                                  boxShadow: isOnline ? `0 0 8px ${instStatusColor}80` : 'none',
+                                  animation: isOnline ? 'ledPulse 2s infinite ease-in-out' : 'none',
+                                  flexShrink: 0
+                                }} 
+                              />
+                              <Box>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 800, fontFamily: '"JetBrains Mono", monospace' }}>
+                                  {instance.nombre_instancia}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                  Motor: {dbmsName} | Puerto: {instance.puerto} {instance.parametros_conexion ? `| Params: ${JSON.stringify(instance.parametros_conexion)}` : ''}
+                                </Typography>
+                              </Box>
+                            </Stack>
+                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                              <Chip 
+                                label={instanceMetrics?.status ? instanceMetrics.status.toUpperCase() : 'UNKNOWN'} 
+                                size="small" 
+                                color={isOnline ? 'success' : (instanceMetrics?.status === 'offline' ? 'error' : 'default')} 
+                                sx={{ fontWeight: 800, fontSize: '0.65rem' }} 
+                              />
+                              {isOnline && (
+                                <Chip 
+                                  icon={<AccessTimeIcon sx={{ fontSize: '12px !important' }} />}
+                                  label={`Uptime: ${dbUptimeStr}`} 
+                                  size="small" 
+                                  variant="outlined"
+                                  sx={{ fontWeight: 700, fontSize: '0.65rem' }} 
+                                />
+                              )}
+                            </Stack>
+                          </Stack>
+
+                          {/* Panel de Telemetría Completa */}
+                          {isOnline && instanceMetrics ? (
+                            <Grid container spacing={2}>
+                              {/* Bloque 1: Conexiones (CON) */}
+                              <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+                                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
+                                    Capacidad & Conexiones
+                                  </Typography>
+                                  <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
+                                    {instanceMetrics.threads_connected} <Typography component="span" variant="caption" color="text.secondary">{"/ "}{instanceMetrics.max_connections} hilos</Typography>
+                                  </Typography>
+                                  <LinearProgress 
+                                    variant="determinate" 
+                                    value={instanceMetrics.conn_usage_pct} 
+                                    color={instanceMetrics.conn_usage_pct > 80 ? 'error' : 'primary'}
+                                    sx={{ height: 6, borderRadius: 1, mb: 1 }}
+                                  />
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                    Uso de conexiones: {instanceMetrics.conn_usage_pct.toFixed(1)}%
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
+                                    Hilos activos corriendo: {instanceMetrics.threads_running}
+                                  </Typography>
+                                </Paper>
+                              </Grid>
+
+                              {/* Bloque 2: Consultas & Tráfico (QPS) */}
+                              <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+                                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
+                                    Rendimiento de Queries
+                                  </Typography>
+                                  <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
+                                    {instanceMetrics.queries_per_second.toFixed(1)} <Typography component="span" variant="caption" color="text.secondary">QPS</Typography>
+                                  </Typography>
+                                  <Divider sx={{ my: 1, borderStyle: 'dotted' }} />
+                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                                    Total consultas: {instanceMetrics.questions.toLocaleString()}
+                                  </Typography>
+                                  <Typography 
+                                    variant="caption" 
+                                    sx={{ 
+                                      display: 'block', 
+                                      mt: 0.5, 
+                                      fontWeight: 800,
+                                      color: instanceMetrics.slow_queries > 0 ? 'warning.main' : 'text.secondary' 
+                                    }}
+                                  >
+                                    Consultas lentas: {instanceMetrics.slow_queries} (Slow Queries)
+                                  </Typography>
+                                </Paper>
+                              </Grid>
+
+                              {/* Bloque 3: Salud de Eficiencia & Cache (HIT) */}
+                              <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+                                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
+                                    {details.labelFull}
+                                  </Typography>
+                                  <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
+                                    {Math.round(details.value)}% <Typography component="span" variant="caption" color="text.secondary">{details.labelShort}</Typography>
+                                  </Typography>
+                                  <LinearProgress 
+                                    variant="determinate" 
+                                    value={details.value} 
+                                    color={details.value > 90 ? 'success' : details.value > 75 ? 'primary' : 'warning'}
+                                    sx={{ height: 6, borderRadius: 1, mb: 1 }}
+                                  />
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                    Hit Ratio de lectura óptimo.
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
+                                    Páginas sucias en buffer: {instanceMetrics.innodb_buffer_pool_pages_dirty}
+                                  </Typography>
+                                </Paper>
+                              </Grid>
+
+                              {/* Bloque 4: Bloqueos e Inodos (LOCKS) */}
+                              <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+                                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
+                                    Locks & Esperas (Bloqueos)
+                                  </Typography>
+                                  <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace', color: instanceMetrics.table_locks_waited > 0 || instanceMetrics.innodb_row_lock_waits > 0 ? 'warning.main' : 'text.primary' }}>
+                                    {instanceMetrics.table_locks_waited} <Typography component="span" variant="caption" color="text.secondary">locks de tabla</Typography>
+                                  </Typography>
+                                  <Divider sx={{ my: 1, borderStyle: 'dotted' }} />
+                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                                    Row lock waits: {instanceMetrics.innodb_row_lock_waits} esperas
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
+                                    Tiempo prom. espera lock: {instanceMetrics.innodb_row_lock_time_avg} ms
+                                  </Typography>
+                                </Paper>
+                              </Grid>
+                            </Grid>
+                          ) : (
+                            <Box sx={{ p: 3, textAlign: 'center', bgcolor: 'action.hover', borderRadius: 2 }}>
+                              <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 700 }}>
+                                La instancia se reporta desconectada u offline. Verifique la salud del motor DBMS.
                               </Typography>
                             </Box>
-                          </Stack>
-                          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                            <Chip 
-                              label={instanceMetrics?.status ? instanceMetrics.status.toUpperCase() : 'UNKNOWN'} 
-                              size="small" 
-                              color={isOnline ? 'success' : (instanceMetrics?.status === 'offline' ? 'error' : 'default')} 
-                              sx={{ fontWeight: 800, fontSize: '0.65rem' }} 
-                            />
-                            {isOnline && (
-                              <Chip 
-                                icon={<AccessTimeIcon sx={{ fontSize: '12px !important' }} />}
-                                label={`Uptime: ${dbUptimeStr}`} 
-                                size="small" 
-                                variant="outlined"
-                                sx={{ fontWeight: 700, fontSize: '0.65rem' }} 
-                              />
-                            )}
-                          </Stack>
-                        </Stack>
-
-                        {/* Panel de Telemetría Completa */}
-                        {isOnline && instanceMetrics ? (
-                          <Grid container spacing={2}>
-                            {/* Bloque 1: Conexiones (CON) */}
-                            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
-                                  Capacidad & Conexiones
-                                </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
-                                  {instanceMetrics.threads_connected} <Typography component="span" variant="caption" color="text.secondary">{"/ "}{instanceMetrics.max_connections} hilos</Typography>
-                                </Typography>
-                                <LinearProgress 
-                                  variant="determinate" 
-                                  value={instanceMetrics.conn_usage_pct} 
-                                  color={instanceMetrics.conn_usage_pct > 80 ? 'error' : 'primary'}
-                                  sx={{ height: 6, borderRadius: 1, mb: 1 }}
-                                />
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                  Uso de conexiones: {instanceMetrics.conn_usage_pct.toFixed(1)}%
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
-                                  Hilos activos corriendo: {instanceMetrics.threads_running}
-                                </Typography>
-                              </Paper>
-                            </Grid>
-
-                            {/* Bloque 2: Consultas & Tráfico (QPS) */}
-                            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
-                                  Rendimiento de Queries
-                                </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
-                                  {instanceMetrics.queries_per_second.toFixed(1)} <Typography component="span" variant="caption" color="text.secondary">QPS</Typography>
-                                </Typography>
-                                <Divider sx={{ my: 1, borderStyle: 'dotted' }} />
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
-                                  Total consultas: {instanceMetrics.questions.toLocaleString()}
-                                </Typography>
-                                <Typography 
-                                  variant="caption" 
-                                  sx={{ 
-                                    display: 'block', 
-                                    mt: 0.5, 
-                                    fontWeight: 800,
-                                    color: instanceMetrics.slow_queries > 0 ? 'warning.main' : 'text.secondary' 
-                                  }}
-                                >
-                                  Consultas lentas: {instanceMetrics.slow_queries} (Slow Queries)
-                                </Typography>
-                              </Paper>
-                            </Grid>
-
-                            {/* Bloque 3: Salud de Eficiencia & Cache (HIT) */}
-                            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
-                                  {details.labelFull}
-                                </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace' }}>
-                                  {Math.round(details.value)}% <Typography component="span" variant="caption" color="text.secondary">{details.labelShort}</Typography>
-                                </Typography>
-                                <LinearProgress 
-                                  variant="determinate" 
-                                  value={details.value} 
-                                  color={details.value > 90 ? 'success' : details.value > 75 ? 'primary' : 'warning'}
-                                  sx={{ height: 6, borderRadius: 1, mb: 1 }}
-                                />
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                  Hit Ratio de lectura óptimo.
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
-                                  Páginas sucias en buffer: {instanceMetrics.innodb_buffer_pool_pages_dirty}
-                                </Typography>
-                              </Paper>
-                            </Grid>
-
-                            {/* Bloque 4: Bloqueos e Inodos (LOCKS) */}
-                            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-                              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover', height: '100%' }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, textTransform: 'uppercase', display: 'block', mb: 1 }}>
-                                  Locks & Esperas (Bloqueos)
-                                </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 800, mb: 1, fontFamily: 'monospace', color: instanceMetrics.table_locks_waited > 0 || instanceMetrics.innodb_row_lock_waits > 0 ? 'warning.main' : 'text.primary' }}>
-                                  {instanceMetrics.table_locks_waited} <Typography component="span" variant="caption" color="text.secondary">locks de tabla</Typography>
-                                </Typography>
-                                <Divider sx={{ my: 1, borderStyle: 'dotted' }} />
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
-                                  Row lock waits: {instanceMetrics.innodb_row_lock_waits} esperas
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
-                                  Tiempo prom. espera lock: {instanceMetrics.innodb_row_lock_time_avg} ms
-                                </Typography>
-                              </Paper>
-                            </Grid>
-                          </Grid>
-                        ) : (
-                          <Box sx={{ p: 3, textAlign: 'center', bgcolor: 'action.hover', borderRadius: 2 }}>
-                            <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 700 }}>
-                              La instancia se reporta desconectada u offline. Verifique la salud del motor DBMS.
-                            </Typography>
-                          </Box>
-                        )}
-                      </Paper>
-                    </Grid>
-                  );
-                })}
-              </Grid>
+                          )}
+                        </Paper>
+                      </Grid>
+                    );
+                  })}
+                </Grid>
+              </Box>
             )}
           </Paper>
         </Grid>
@@ -900,43 +926,64 @@ export const ServerDetailsPage = () => {
                 <BugReportIcon color="primary" /> Alertas del Servidor (Últimas 24h)
               </Typography>
 
-              {alerts.length === 0 ? (
+              {recentAlerts.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: 'center', bgcolor: 'action.hover', borderRadius: 2 }}>
                   <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 600 }}>
                     No se han registrado incidencias de severidad en las últimas 24 horas.
                   </Typography>
                 </Box>
               ) : (
-                <Stack spacing={2}>
-                  {alerts.map((alert) => (
-                    <Paper 
-                      variant="outlined" 
-                      key={alert.id_alerta}
-                      sx={{ 
-                        p: 2, 
-                        borderRadius: 2, 
-                        borderLeft: '4px solid', 
-                        borderLeftColor: alert.id_nivel_alerta === 1 ? 'error.main' : 'warning.main',
-                        bgcolor: 'action.hover'
-                      }}
-                    >
-                      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                        <Chip 
-                          label={alert.id_nivel_alerta === 1 ? 'CRÍTICO' : 'ADVERTENCIA'} 
-                          size="small" 
-                          color={alert.id_nivel_alerta === 1 ? 'error' : 'warning'} 
-                          sx={{ fontWeight: 900, height: 18, fontSize: '0.55rem' }} 
-                        />
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-                          {alert.fecha_alerta ? new Date(alert.fecha_alerta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                <Box 
+                  sx={{ 
+                    maxHeight: 380, 
+                    overflowY: 'auto', 
+                    pr: 1,
+                    '&::-webkit-scrollbar': {
+                      width: '6px',
+                    },
+                    '&::-webkit-scrollbar-track': {
+                      background: 'transparent',
+                    },
+                    '&::-webkit-scrollbar-thumb': {
+                      background: (theme) => theme.palette.divider,
+                      borderRadius: '3px',
+                    },
+                    '&::-webkit-scrollbar-thumb:hover': {
+                      background: (theme) => theme.palette.action.selected,
+                    },
+                  }}
+                >
+                  <Stack spacing={2}>
+                    {recentAlerts.map((alert) => (
+                      <Paper 
+                        variant="outlined" 
+                        key={alert.id_alerta}
+                        sx={{ 
+                          p: 2, 
+                          borderRadius: 2, 
+                          borderLeft: '4px solid', 
+                          borderLeftColor: alert.id_nivel_alerta === 1 ? 'error.main' : 'warning.main',
+                          bgcolor: 'action.hover'
+                        }}
+                      >
+                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Chip 
+                            label={alert.id_nivel_alerta === 1 ? 'CRÍTICO' : 'ADVERTENCIA'} 
+                            size="small" 
+                            color={alert.id_nivel_alerta === 1 ? 'error' : 'warning'} 
+                            sx={{ fontWeight: 900, height: 18, fontSize: '0.55rem' }} 
+                          />
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                            {alert.fecha_alerta ? new Date(alert.fecha_alerta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                          </Typography>
+                        </Stack>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', lineHeight: 1.4 }}>
+                          {alert.descripcion}
                         </Typography>
-                      </Stack>
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', lineHeight: 1.4 }}>
-                        {alert.descripcion}
-                      </Typography>
-                    </Paper>
-                  ))}
-                </Stack>
+                      </Paper>
+                    ))}
+                  </Stack>
+                </Box>
               )}
             </Paper>
           </Stack>

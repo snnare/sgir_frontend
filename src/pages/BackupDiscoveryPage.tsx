@@ -501,7 +501,7 @@ export const BackupDiscoveryPage = () => {
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
               }}
             >
-              {syncingAll ? 'Escaneando...' : 'Escaneo / Sinc'}
+              {syncingAll ? 'Escaneando...' : 'Sincronizar'}
             </Button>
             <Menu
               anchorEl={anchorEl}

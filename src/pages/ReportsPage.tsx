@@ -167,7 +167,7 @@ export const ReportsPage = () => {
                     '&:hover': { borderWidth: 1.5 }
                   }}
                 >
-                  {downloading === report.endpoint ? 'Generando...' : 'Descargar Reporte'}
+                  {downloading === report.endpoint ? 'Generando...' : 'Descargar'}
                 </Button>
               </Box>
             </Card>

@@ -156,10 +156,10 @@ export const HomePage = () => {
     try {
       if (schedulerStatus?.status === 'running') {
         await pauseMonitoring();
-        showNotification('Monitoreo pausado exitosamente', 'info');
+        showNotification('Monitoreo pausado', 'info');
       } else {
         await resumeMonitoring();
-        showNotification('Monitoreo reanudado exitosamente', 'success');
+        showNotification('Monitoreo reanudado', 'success');
       }
     } catch (error: any) {
       showNotification('Error al cambiar el estado del scheduler', 'error');
@@ -445,7 +445,7 @@ export const HomePage = () => {
         onSearchChange={setSearchTerm}
         searchPlaceholder="Buscar por IP o nombre..."
         filters={[
-          { label: 'Todas las Criticidades', value: 'all' },
+          { label: 'Todas', value: 'all' },
           ...criticalities.map(c => ({
             label: c.nombre_nivel,
             value: c.id_nivel_criticidad
@@ -466,7 +466,7 @@ export const HomePage = () => {
                 }}
                 sx={{ mr: 1, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2 }}
               >
-                {selectionModeActive ? 'Cancelar Selección' : 'Eliminar en Bloque'}
+                {selectionModeActive ? 'Cancelar Selección' : 'Eliminar'}
               </Button>
             )}
             <Tooltip title="Vista de Lista">
@@ -609,7 +609,7 @@ export const HomePage = () => {
               sx={{ fontWeight: 700, textTransform: 'none' }}
             >
               {filteredServers.map(s => s.id_servidor).every(id => selectedServerIds.includes(id)) 
-                ? 'Deseleccionar Todos' 
+                ? 'Deseleccionar' 
                 : 'Seleccionar Todos'
               }
             </Button>
@@ -650,7 +650,7 @@ export const HomePage = () => {
                 '&:hover': { bgcolor: 'error.dark' }
               }}
             >
-              Eliminar Lote
+              Eliminar
             </Button>
 
             <IconButton 

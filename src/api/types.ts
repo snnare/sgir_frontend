@@ -486,12 +486,14 @@ export type AuditEventType = z.infer<typeof AuditEventTypeSchema>;
 
 // --- Inventario y Activos ---
 export const AssetDatabaseSchema = z.object({
+    id_base_datos: z.number().nullable().optional(),
     nombre: z.string(),
     tamano_mb: z.coerce.number().nullable().optional(),
     estado: z.string(),
 });
 
 export const AssetSchema = z.object({
+    id_instancia: z.number().nullable().optional(),
     ip: z.string(),
     motor: z.string(),
     instancia: z.string(),

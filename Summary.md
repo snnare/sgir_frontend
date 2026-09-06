@@ -40,22 +40,42 @@ Este documento sirve como bitácora detallada de todo el trabajo técnico y visu
 * **Descarga Autenticada**: Vinculamos los botones de descarga de reportes del explorador de respaldos a estos nuevos endpoints autenticados por JWT.
 
 ### E. Resoluciones de Bugs y Advertencias (UI & Backend)
-* **Atributo DBMS Faltante (Error 500)**: Corregimos la caída en el detalle de políticas (`/backups/politica/:id/assets`) añadiendo la relación faltante `dbms = relationship("DBMS")` en la clase `InstanciaDBMS` de [infrastructure_models.py](file:///home/angel/src/titulacion/sgir_backend/app/models/infrastructure_models.py).
+* **Atributo DBMS Faltante (Error 500)**: Corregimos la caída en el detalle de políticas (`/backups/politica/:id/assets`) añadiendo la relación faltante `dbms = relationship("DBMS")` en la clase `InstanciaDBMS` de `infrastructure_models.py` en el backend.
 * **Warning de Tooltip en MUI**: Envolvimos con una etiqueta `<span>` el `IconButton` de actualización deshabilitado en [BackupPoliciesPage.tsx](file:///home/angel/src/titulacion/sgir_frontend/src/pages/BackupPoliciesPage.tsx) para resolver la advertencia de eventos de eventos en consola.
+
+### F. Explorador y Administración de Instancias DBMS (`InstancesPage.tsx`)
+* **Creación de Vista**: Diseñamos e implementamos la vista de administración en `/instancias` ([InstancesPage.tsx](file:///home/angel/src/titulacion/sgir_frontend/src/pages/InstancesPage.tsx)), replicando la estética premium de `/activos`.
+* **Carga de Datos Concurrente**: Consulta en paralelo instancias, servidores, motores DBMS y estados generales para resolver dinámicamente nombres e IPs de host en la tabla.
+* **Filtros e Integración**: Incorpora el componente `FilterBar` para búsquedas textuales reactivas y filtros rápidos por RDBMS (MySQL 5, MySQL 8, MongoDB, Oracle).
+* **Acciones Integradas**:
+  * Botón directo para registrar nueva instancia en `/add-instance`.
+  * Opción de eliminación directa desde la tabla con diálogos de confirmación controlados mediante `useConfirmStore`.
+* **Sin Reportes/Sincronización**: Adaptada específicamente para la gestión de inventario básico de instancias, omitiendo los menús de descargas de reportes y sincronizaciones que corresponden a la búsqueda global de activos.
+
+### G. Métodos del Cliente de API (`infrastructureService.ts`)
+* **Lectura**: Agregada la función `getInstances` para consultar `GET /crud/instancias/`.
+* **Eliminación**: Agregada la función `deleteInstance` para ejecutar `DELETE /crud/instancias/{id}`.
+
+### H. Auditoría y Verificación de Backend para Instancias (`instancia_routes.py` & `infrastructure_crud.py`)
+* Auditamos y validamos la correcta implementación de los endpoints REST CRUD para instancias DBMS en el backend bajo `/sgir/v1/crud/instancias`:
+  1. `POST /` -> Creación de instancia (`create_instancia`).
+  2. `GET /` -> Listado global de instancias (`get_instancias_all`).
+  3. `GET /servidor/{servidor_id}` -> Listado de instancias filtradas por servidor (`get_instancias_by_servidor`).
+  4. `PUT /{id_instancia}` -> Actualización parcial/total de instancia (`update_instancia`).
+  5. `DELETE /{id_instancia}` -> Eliminación física de instancia (`delete_instancia`).
+  6. `POST /test-db/{id_instancia}/{id_credencial}` -> Test de conectividad en vivo con sockets dinámicos y banners de versión (`test_db_connectivity`).
 
 ---
 
 ## 2. 📁 Estado del Repositorio de Git
 
-### Cambios Locales Confirmados y Subidos (Commit & Push)
+### Cambios Locales Realizados
 * **Frontend (`sgir_frontend`)**:
-  * `src/api/types.ts` (Esquema enriquecido de BackupHistory y tipos relacionados)
-  * `src/api/backupService.ts` (Métodos de API para obtención de BDs por servidor y auto-asociación)
-  * `src/store/useBackupStore.ts` (Modificación de addPolicy para retornar la política creada y facilitar el flujo por pasos)
-  * `src/components/BackupPolicyForm.tsx` (Implementación de Stepper de 3 pasos para vinculación opcional de Servidor y BDs)
-  * `src/pages/BackupDiscoveryPage.tsx` (Uso del historial enriquecido y visualización SRE premium)
-  * `src/pages/BackupPoliciesPage.tsx` (Corrección de warning de Tooltip en el refresh button)
-  * `Summary.md` (Actualizado con el avance consolidado del proyecto)
+  * [src/api/infrastructureService.ts](file:///home/angel/src/titulacion/sgir_frontend/src/api/infrastructureService.ts) (Funciones `getInstances` y `deleteInstance` añadidas).
+  * [src/components/Sidebar.tsx](file:///home/angel/src/titulacion/sgir_frontend/src/components/Sidebar.tsx) (Actualizado enlace de menú "Instancias" apuntando a `/instancias`).
+  * [src/pages/InstancesPage.tsx](file:///home/angel/src/titulacion/sgir_frontend/src/pages/InstancesPage.tsx) (Nueva página premium de listado y filtrado de instancias DBMS).
+  * [src/App.tsx](file:///home/angel/src/titulacion/sgir_frontend/src/App.tsx) (Enrutamiento e importación de `InstancesPage` registrados).
+  * [Summary.md](file:///home/angel/src/titulacion/sgir_frontend/Summary.md) (Bitácora de desarrollo actualizada con logros recientes).
 
 ---
 

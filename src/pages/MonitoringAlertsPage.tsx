@@ -75,7 +75,7 @@ export const MonitoringAlertsPage = () => {
           </Tooltip>
         }
         filters={[
-          { label: 'Todos los Niveles', value: 'all' },
+          { label: 'Todos', value: 'all' },
           { label: 'Crítico', value: 1, color: 'error' },
           { label: 'Alto', value: 2, color: 'warning' },
           { label: 'Medio', value: 3, color: 'info' },

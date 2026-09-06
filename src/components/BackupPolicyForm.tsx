@@ -1,11 +1,10 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { 
   Box, TextField, Button, Stack, MenuItem, InputAdornment, CircularProgress, Divider, Typography,
   Stepper, Step, StepLabel, Checkbox, ListItemText, Alert
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import BackupTableIcon from '@mui/icons-material/BackupTable';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import HistoryIcon from '@mui/icons-material/History';
 import DnsIcon from '@mui/icons-material/Dns';
@@ -578,7 +577,7 @@ export const BackupPolicyForm = ({ initialData, isEdit = false }: Props) => {
             id="id_servidor"
             label="Servidor de Alcance (Opcional)"
             value={selectedServerId}
-            onChange={(e) => setSelectedServerId(e.target.value as number)}
+            onChange={(e) => setSelectedServerId(e.target.value === '' ? '' : Number(e.target.value))}
             helperText="Si decides omitir, podrás crear la política pero no asociarás bases de datos de forma automática en este paso."
           >
             <MenuItem value="">
@@ -837,7 +836,10 @@ export const BackupPolicyForm = ({ initialData, isEdit = false }: Props) => {
                       renderValue: (selected) => (selected as string[]).join(', ')
                     }
                   }}
-                  onChange={(e) => setSelectedDbs(e.target.value as string[])}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSelectedDbs(typeof value === 'string' ? value.split(',') : (value as string[]));
+                  }}
                   helperText="Selecciona una o más bases de datos de la lista"
                 >
                   {availableDbs.map((dbName) => (

@@ -223,7 +223,7 @@ export const BackupPoliciesPage = () => {
         onSearchChange={setSearchTerm}
         searchPlaceholder="Buscar por nombre o descripción..."
         filters={[
-          { label: 'Todos los tipos', value: 'all' },
+          { label: 'Todos', value: 'all' },
           ...Object.entries(BACKUP_TYPES_MAP).map(([id, label]) => ({
             label,
             value: Number(id)

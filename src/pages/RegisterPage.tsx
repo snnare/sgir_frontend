@@ -44,7 +44,7 @@ export const RegisterPage = () => {
                 </Paper>
 
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 4 }}>
-                    © {new Date().getFullYear()} SGIR - Entorno Corporativo
+                    © 2026 SGIR - Sistema de Gestión e Infraestructura
                 </Typography>
             </Box>
         </Container>
