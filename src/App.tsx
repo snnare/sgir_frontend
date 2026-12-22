@@ -1,43 +1,49 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Box, CircularProgress } from '@mui/material';
 import { getTheme } from './theme';
 import { useThemeStore } from './store/useThemeStore';
 import { useAuthStore } from './store/useAuthStore';
-
-import { HomePage } from './pages/HomePage';
-import { RegisterPage } from './pages/RegisterPage';
-import { LoginPage } from './pages/LoginPage';
-import { CheckPage } from './pages/CheckPage';
-import { ReportsPage } from './pages/ReportsPage';
-
-import { ProfilePage } from './pages/ProfilePage';
-import { CredentialsPage } from './pages/CredentialsPage';
-import { EditCredentialPage } from './pages/EditCredentialPage';
-import { BulkUploadPage } from './pages/BulkUploadPage';
-import { AddServerPage } from './pages/AddServerPage';
-import { SearchAssetsPage } from './pages/SearchAssetsPage';
-import { UpdateServerInfoPage } from './pages/UpdateServerInfoPage';
-import { ServerDetailsPage } from './pages/ServerDetailsPage';
-import { AddCredentialPage } from './pages/AddCredentialPage'
-import { AddInstancePage } from './pages/AddInstancePage'
-import { AddDbmsPage } from './pages/AddDbmsPage'
-import { InstancesPage } from './pages/InstancesPage'
-import { AddBackupPolicyPage } from './pages/AddBackupPolicyPage';
-import { BackupPoliciesPage } from './pages/BackupPoliciesPage';
-import { EditBackupPolicyPage } from './pages/EditBackupPolicyPage';
-import { BackupPoliciesDetailsPage } from './pages/BackupPoliciesDetailsPage';
-import { AddBackupPathPage } from './pages/AddBackupPathPage';
-import { EditBackupPathPage } from './pages/EditBackupPathPage';
-import { BackupPathsPage } from './pages/BackupPathsPage';
-import { BackupDiscoveryPage } from './pages/BackupDiscoveryPage';
-import { MonitoringLogsPage } from './pages/MonitoringLogsPage';
-import { MonitoringAlertsPage } from './pages/MonitoringAlertsPage';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { GlobalNotification } from './components/GlobalNotification';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { AlertDialog } from './components/AlertDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+// Lazy-loaded pages for route-level code splitting
+const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const CheckPage = lazy(() => import('./pages/CheckPage').then((m) => ({ default: m.CheckPage })));
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const CredentialsPage = lazy(() => import('./pages/CredentialsPage').then((m) => ({ default: m.CredentialsPage })));
+const EditCredentialPage = lazy(() => import('./pages/EditCredentialPage').then((m) => ({ default: m.EditCredentialPage })));
+const BulkUploadPage = lazy(() => import('./pages/BulkUploadPage').then((m) => ({ default: m.BulkUploadPage })));
+const AddServerPage = lazy(() => import('./pages/AddServerPage').then((m) => ({ default: m.AddServerPage })));
+const SearchAssetsPage = lazy(() => import('./pages/SearchAssetsPage').then((m) => ({ default: m.SearchAssetsPage })));
+const UpdateServerInfoPage = lazy(() => import('./pages/UpdateServerInfoPage').then((m) => ({ default: m.UpdateServerInfoPage })));
+const ServerDetailsPage = lazy(() => import('./pages/ServerDetailsPage').then((m) => ({ default: m.ServerDetailsPage })));
+const AddCredentialPage = lazy(() => import('./pages/AddCredentialPage').then((m) => ({ default: m.AddCredentialPage })));
+const AddInstancePage = lazy(() => import('./pages/AddInstancePage').then((m) => ({ default: m.AddInstancePage })));
+const AddDbmsPage = lazy(() => import('./pages/AddDbmsPage').then((m) => ({ default: m.AddDbmsPage })));
+const InstancesPage = lazy(() => import('./pages/InstancesPage').then((m) => ({ default: m.InstancesPage })));
+const AddBackupPolicyPage = lazy(() => import('./pages/AddBackupPolicyPage').then((m) => ({ default: m.AddBackupPolicyPage })));
+const BackupPoliciesPage = lazy(() => import('./pages/BackupPoliciesPage').then((m) => ({ default: m.BackupPoliciesPage })));
+const EditBackupPolicyPage = lazy(() => import('./pages/EditBackupPolicyPage').then((m) => ({ default: m.EditBackupPolicyPage })));
+const BackupPoliciesDetailsPage = lazy(() => import('./pages/BackupPoliciesDetailsPage').then((m) => ({ default: m.BackupPoliciesDetailsPage })));
+const AddBackupPathPage = lazy(() => import('./pages/AddBackupPathPage').then((m) => ({ default: m.AddBackupPathPage })));
+const EditBackupPathPage = lazy(() => import('./pages/EditBackupPathPage').then((m) => ({ default: m.EditBackupPathPage })));
+const BackupPathsPage = lazy(() => import('./pages/BackupPathsPage').then((m) => ({ default: m.BackupPathsPage })));
+const BackupDiscoveryPage = lazy(() => import('./pages/BackupDiscoveryPage').then((m) => ({ default: m.BackupDiscoveryPage })));
+const MonitoringLogsPage = lazy(() => import('./pages/MonitoringLogsPage').then((m) => ({ default: m.MonitoringLogsPage })));
+const MonitoringAlertsPage = lazy(() => import('./pages/MonitoringAlertsPage').then((m) => ({ default: m.MonitoringAlertsPage })));
+
+const PageLoader = () => (
+  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+    <CircularProgress />
+  </Box>
+);
 
 // Componente para proteger rutas que requieren autenticación
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -102,42 +108,44 @@ function App() {
       <AlertDialog />
       <ErrorBoundary>
         <BrowserRouter>
-          <Routes>
-          {/* Rutas Públicas */}
-          <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
-          <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
-          <Route path="/ping" element={<CheckPage />} />
-          {/* Rutas Protegidas (Bajo DashboardLayout) */}
-          <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-            <Route index element={<HomePage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="activos" element={<SearchAssetsPage />} />
-            <Route path="add-server" element={<AddServerPage />} />
-            <Route path="server/:id" element={<ServerDetailsPage />} />
-            <Route path="server/edit/:id" element={<UpdateServerInfoPage />} />
-            <Route path="bulk-upload" element={<BulkUploadPage />} />
-            <Route path="credenciales" element={<CredentialsPage />} />
-            <Route path="credenciales/nueva" element={<AddCredentialPage />} />
-            <Route path="credenciales/editar/:id" element={<EditCredentialPage />} />
-            <Route path="add-instance" element={<AddInstancePage />} />
-            <Route path="instancias" element={<InstancesPage />} />
-            <Route path="add-dbms" element={<AddDbmsPage />} />
-            <Route path="backups/politicas" element={<BackupPoliciesPage />} />
-            <Route path="backups/politica/:id" element={<BackupPoliciesDetailsPage />} />
-            <Route path="add-policy" element={<AddBackupPolicyPage />} />
-            <Route path="edit-policy/:id" element={<EditBackupPolicyPage />} />
-            <Route path="backups/rutas" element={<BackupPathsPage />} />
-            <Route path="add-path" element={<AddBackupPathPage />} />
-            <Route path="edit-path/:id" element={<EditBackupPathPage />} />
-            <Route path="backups/explorador" element={<BackupDiscoveryPage />} />
-            <Route path="monitoreo/logs" element={<MonitoringLogsPage />} />
-            <Route path="monitoreo/alertas" element={<MonitoringAlertsPage />} />
-            <Route path="reportes" element={<ReportsPage />} />
-          </Route>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Rutas Públicas */}
+              <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+              <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+              <Route path="/ping" element={<CheckPage />} />
+              {/* Rutas Protegidas (Bajo DashboardLayout) */}
+              <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+                <Route index element={<HomePage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="activos" element={<SearchAssetsPage />} />
+                <Route path="add-server" element={<AddServerPage />} />
+                <Route path="server/:id" element={<ServerDetailsPage />} />
+                <Route path="server/edit/:id" element={<UpdateServerInfoPage />} />
+                <Route path="bulk-upload" element={<BulkUploadPage />} />
+                <Route path="credenciales" element={<CredentialsPage />} />
+                <Route path="credenciales/nueva" element={<AddCredentialPage />} />
+                <Route path="credenciales/editar/:id" element={<EditCredentialPage />} />
+                <Route path="add-instance" element={<AddInstancePage />} />
+                <Route path="instancias" element={<InstancesPage />} />
+                <Route path="add-dbms" element={<AddDbmsPage />} />
+                <Route path="backups/politicas" element={<BackupPoliciesPage />} />
+                <Route path="backups/politica/:id" element={<BackupPoliciesDetailsPage />} />
+                <Route path="add-policy" element={<AddBackupPolicyPage />} />
+                <Route path="edit-policy/:id" element={<EditBackupPolicyPage />} />
+                <Route path="backups/rutas" element={<BackupPathsPage />} />
+                <Route path="add-path" element={<AddBackupPathPage />} />
+                <Route path="edit-path/:id" element={<EditBackupPathPage />} />
+                <Route path="backups/explorador" element={<BackupDiscoveryPage />} />
+                <Route path="monitoreo/logs" element={<MonitoringLogsPage />} />
+                <Route path="monitoreo/alertas" element={<MonitoringAlertsPage />} />
+                <Route path="reportes" element={<ReportsPage />} />
+              </Route>
 
-            {/* Redirección por defecto */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              {/* Redirección por defecto */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </ErrorBoundary>
     </ThemeProvider>

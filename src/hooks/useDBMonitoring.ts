@@ -10,15 +10,25 @@ export const useDBGlobalSummary = () => {
     const { databaseMetrics, fetchDBGlobalSummary } = useMonitoringStore();
 
     useEffect(() => {
-        // Carga inicial
         fetchDBGlobalSummary();
 
-        // Polling cada 30 segundos
         const interval = setInterval(() => {
-            fetchDBGlobalSummary();
+            if (!document.hidden) {
+                fetchDBGlobalSummary();
+            }
         }, 30000);
 
-        return () => clearInterval(interval);
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                fetchDBGlobalSummary();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [fetchDBGlobalSummary]);
 
     return {
@@ -37,15 +47,25 @@ export const useDBLiveCache = () => {
     const { databaseMetrics, fetchDBLiveCache } = useMonitoringStore();
 
     useEffect(() => {
-        // Carga inicial
         fetchDBLiveCache();
 
-        // Polling cada 60 segundos
         const interval = setInterval(() => {
-            fetchDBLiveCache();
+            if (!document.hidden) {
+                fetchDBLiveCache();
+            }
         }, 60000);
 
-        return () => clearInterval(interval);
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                fetchDBLiveCache();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [fetchDBLiveCache]);
 
     return {

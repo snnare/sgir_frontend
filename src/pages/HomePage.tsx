@@ -111,23 +111,32 @@ export const HomePage = () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
 
       pollingRef.current = setInterval(() => {
-        if (servers.length > 0 && schedulerStatus?.status === 'running') {
+        if (!document.hidden && servers.length > 0 && schedulerStatus?.status === 'running') {
           fetchLiveCache();
           fetchDBLiveMetricsUnified();
         }
-      }, 15000); 
+      }, 15000);
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && servers.length > 0 && schedulerStatus?.status === 'running') {
+        fetchLiveCache();
+        fetchDBLiveMetricsUnified();
+      }
     };
 
     if (servers.length > 0) {
       fetchLiveCache();
       fetchDBLiveMetricsUnified();
       startPolling();
+      document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [servers, schedulerStatus?.status, fetchLiveCache, fetchDBLiveMetricsUnified]);
+  }, [servers.length, schedulerStatus?.status, fetchLiveCache, fetchDBLiveMetricsUnified]);
 
   const handleEdit = (id: number) => {
     navigate(`/server/edit/${id}`);
