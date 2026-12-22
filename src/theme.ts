@@ -20,7 +20,7 @@ export const getTheme = (mode: PaletteMode) => createTheme({
           warning: { main: '#d97706', light: '#fbbf24', dark: '#b45309', lighter: '#fef3c7' },
           error: { main: '#dc2626', light: '#f87171', dark: '#b91c1c', lighter: '#fee2e2' },
           info: { main: '#2563eb', light: '#60a5fa', dark: '#1d4ed8', lighter: '#dbeafe' },
-          background: { default: '#ffffff', paper: '#ffffff' },
+          background: { default: '#f8fafc', paper: '#ffffff' },
           text: { primary: '#09090b', secondary: '#71717a' },
           divider: '#e4e4e7', // Zinc 200
         }
@@ -31,7 +31,7 @@ export const getTheme = (mode: PaletteMode) => createTheme({
           warning: { main: '#f59e0b', light: '#fbbf24', dark: '#fcd34d', lighter: 'rgba(245, 158, 11, 0.16)' },
           error: { main: '#ef4444', light: '#f87171', dark: '#fca5a5', lighter: 'rgba(239, 68, 68, 0.16)' },
           info: { main: '#3b82f6', light: '#60a5fa', dark: '#93c5fd', lighter: 'rgba(59, 130, 246, 0.16)' },
-          background: { default: '#09090b', paper: '#09090b' },
+          background: { default: '#09090b', paper: '#141417' },
           text: { primary: '#fafafa', secondary: '#a1a1aa' },
           divider: '#27272a', // Zinc 800
         }),

@@ -12,11 +12,13 @@ interface MetricCardProps {
 }
 
 export const MetricCard = ({ title, value, unit, icon, percent, color, onClick }: MetricCardProps) => {
+  const clampedPercent = Math.min(100, Math.max(0, percent));
+
   // Lógica de color Poimandres técnica
   const getStatusColor = () => {
     if (color) return color;
-    if (percent > 85) return '#ef4444'; // Critical - Red
-    if (percent > 70) return '#f59e0b'; // Warning - Amber
+    if (clampedPercent > 85) return '#ef4444'; // Critical - Red
+    if (clampedPercent > 70) return '#f59e0b'; // Warning - Amber
     return 'text.secondary'; // Normal
   };
 
@@ -67,9 +69,9 @@ export const MetricCard = ({ title, value, unit, icon, percent, color, onClick }
       <Box sx={{ mt: 2, width: '100%', height: 4, bgcolor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
         <Box 
           sx={{ 
-            width: `${percent}%`, 
+            width: `${clampedPercent}%`, 
             height: '100%', 
-            bgcolor: color || (percent > 85 ? '#ef4444' : 'text.primary'),
+            bgcolor: color || (clampedPercent > 85 ? '#ef4444' : 'text.primary'),
             transition: 'width 0.5s ease-in-out'
           }} 
         />

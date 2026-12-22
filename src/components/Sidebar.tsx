@@ -203,7 +203,7 @@ export const Sidebar = ({ open: pinned, onToggle }: SidebarProps) => {
       <Stack spacing={0.5} sx={{ px: isExpanded ? 2 : 1, mt: 1, flexGrow: 1 }}>
         <SidebarItem 
           icon={<HomeIcon fontSize="small" />} 
-          label="Home" 
+          label="Inicio" 
           to="/" 
           active={location.pathname === '/'} 
           open={isExpanded} 

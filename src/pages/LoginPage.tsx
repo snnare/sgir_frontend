@@ -26,7 +26,7 @@ export const LoginPage = () => {
           {/* Logo Oficial SGIR */}
           <Box 
             component="img"
-            src="/sgir-logo.png"
+            src="/sgir-logo.webp"
             alt="SGIR Logo"
             sx={{ 
               width: 200, 
