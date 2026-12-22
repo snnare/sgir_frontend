@@ -24,7 +24,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import SaveIcon from '@mui/icons-material/Save';
 import api from '../api/client';
 import { getAssets, discoverAllInventory, deleteBaseDatos, deleteInstance, updateInstance, getInstances } from '../api/infrastructureService';
-import { type Asset, type GlobalDiscoveryResponse } from '../api/types';
+import { getApiErrorMessage } from '../api/errors';
+import { type Asset, type GlobalDiscoveryResponse, type Instance } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
 import { useAlertStore } from '../store/useAlertStore';
 import { useConfirmStore } from '../store/useConfirmStore';
@@ -190,7 +191,7 @@ export const SearchAssetsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [showNotification, showAlert]);
+  }, [showAlert]);
 
   useEffect(() => {
     fetchAllAssets();
@@ -212,9 +213,9 @@ export const SearchAssetsPage = () => {
           await deleteBaseDatos(id);
           showNotification(`Base de datos "${name}" eliminada exitosamente`, 'success');
           fetchAllAssets();
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting database:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la base de datos', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la base de datos'), 'error');
         }
       }
     });
@@ -232,16 +233,16 @@ export const SearchAssetsPage = () => {
           await deleteInstance(id);
           showNotification(`Instancia "${name}" eliminada exitosamente`, 'success');
           fetchAllAssets();
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting instance:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la instancia', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la instancia'), 'error');
         }
       }
     });
   };
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editingInstance, setEditingInstance] = useState<any>(null);
+  const [editingInstance, setEditingInstance] = useState<Instance | null>(null);
   const [editName, setEditName] = useState('');
   const [editPort, setEditPort] = useState('');
   const [editStatus, setEditStatus] = useState('1');
@@ -288,7 +289,7 @@ export const SearchAssetsPage = () => {
       return;
     }
 
-    let parametros_conexion: any = {};
+    let parametros_conexion: Record<string, unknown> = {};
     const dbmsObj = dbmsList.find(d => d.id_dbms === editingInstance.id_dbms);
     const dbmsName = dbmsObj?.nombre_dbms.toLowerCase() || '';
 
@@ -301,9 +302,9 @@ export const SearchAssetsPage = () => {
 
     if (editCustomParams.trim()) {
       try {
-        const parsed = JSON.parse(editCustomParams);
+        const parsed = JSON.parse(editCustomParams) as Record<string, unknown>;
         parametros_conexion = { ...parametros_conexion, ...parsed };
-      } catch (err) {
+      } catch {
         showNotification('Parámetros avanzados JSON inválidos. Ingrese un JSON correcto.', 'error');
         return;
       }
@@ -324,9 +325,9 @@ export const SearchAssetsPage = () => {
       showNotification('Instancia DBMS actualizada correctamente', 'success');
       setEditDialogOpen(false);
       fetchAllAssets();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating instance:', error);
-      showNotification(error.response?.data?.detail || 'Error al actualizar la instancia', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al actualizar la instancia'), 'error');
     } finally {
       setSavingInstance(false);
     }
@@ -339,6 +340,7 @@ export const SearchAssetsPage = () => {
       const flattened = assets.flatMap(item => 
         item.bases_de_datos.map(db => ({
           ...item,
+          viewType: 'detailed' as const,
           id_base_datos: db.id_base_datos,
           base_datos: db.nombre,
           estado_bd: db.estado,
@@ -375,6 +377,7 @@ export const SearchAssetsPage = () => {
           const totalSize = item.bases_de_datos.reduce((sum, db) => sum + (db.tamano_mb || 0), 0);
           return {
             ...item,
+            viewType: 'compressed' as const,
             total_db: item.bases_de_datos.length,
             peso_total_mb: totalSize,
             id_composite: `${item.ip}-${item.instancia}`
@@ -761,7 +764,7 @@ export const SearchAssetsPage = () => {
             {filteredData.length > 0 ? (
               filteredData.map((row) => (
                 <TableRow key={row.id_composite} hover>
-                  {viewMode === 'detailed' ? (
+                  {row.viewType === 'detailed' ? (
                     <>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 700, fontFamily: '"JetBrains Mono", monospace' }}>
@@ -775,10 +778,10 @@ export const SearchAssetsPage = () => {
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                           <StorageIcon fontSize="small" color="primary" />
                           <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 700 }}>{(row as any).base_datos}</Typography>
-                            {(row as any).tamano_mb !== null && (
+                            <Typography variant="body2" sx={{ fontWeight: 700 }}>{row.base_datos}</Typography>
+                            {row.tamano_mb !== null && (
                               <Typography variant="caption" color="text.secondary">
-                                {(row as any).tamano_mb?.toFixed(2)} MB
+                                {row.tamano_mb?.toFixed(2)} MB
                               </Typography>
                             )}
                           </Box>
@@ -807,9 +810,9 @@ export const SearchAssetsPage = () => {
                       </TableCell>
                       <TableCell align="center">
                         <Chip 
-                          label={(row as any).estado_bd} 
+                          label={row.estado_bd} 
                           size="small" 
-                          color={(row as any).estado_bd?.toLowerCase() === 'activo' || (row as any).estado_bd?.toLowerCase() === 'online' ? 'success' : 'default'}
+                          color={row.estado_bd?.toLowerCase() === 'activo' || row.estado_bd?.toLowerCase() === 'online' ? 'success' : 'default'}
                           variant="outlined"
                           sx={{ fontWeight: 700, borderRadius: 1.5, fontSize: '0.65rem' }}
                         />
@@ -849,7 +852,7 @@ export const SearchAssetsPage = () => {
                       </TableCell>
                       <TableCell align="center">
                         <Chip 
-                          label={`${(row as any).total_db} DBs`}
+                          label={`${row.total_db} DBs`}
                           size="small"
                           color="primary"
                           variant="outlined"
@@ -858,9 +861,9 @@ export const SearchAssetsPage = () => {
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body2" sx={{ fontWeight: 700, fontFamily: 'monospace' }}>
-                          {(row as any).peso_total_mb > 1024 
-                            ? `${((row as any).peso_total_mb / 1024).toFixed(2)} GB`
-                            : `${(row as any).peso_total_mb.toFixed(2)} MB`
+                          {row.peso_total_mb > 1024 
+                            ? `${(row.peso_total_mb / 1024).toFixed(2)} GB`
+                            : `${row.peso_total_mb.toFixed(2)} MB`
                           }
                         </Typography>
                       </TableCell>
@@ -881,27 +884,35 @@ export const SearchAssetsPage = () => {
                     </>
                   )}
                   <TableCell align="right">
-                    {viewMode === 'detailed' && (row as any).id_base_datos && (
+                    {row.viewType === 'detailed' && row.id_base_datos != null && (
                       <Tooltip title="Eliminar Base de Datos">
                         <span>
                           <IconButton 
                             size="small" 
                             color="error" 
-                            onClick={() => handleDeleteAsset((row as any).id_base_datos, (row as any).base_datos)}
+                            onClick={() => {
+                              if (row.id_base_datos != null) {
+                                handleDeleteAsset(row.id_base_datos, row.base_datos);
+                              }
+                            }}
                           >
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         </span>
                       </Tooltip>
                     )}
-                    {viewMode === 'compressed' && (row as any).id_instancia && (
+                    {row.viewType === 'compressed' && row.id_instancia != null && (
                       <>
                         <Tooltip title="Editar Instancia DBMS">
                           <span>
                             <IconButton 
                               size="small" 
                               color="primary" 
-                              onClick={() => handleEditInstance((row as any).id_instancia)}
+                              onClick={() => {
+                                if (row.id_instancia != null) {
+                                  handleEditInstance(row.id_instancia);
+                                }
+                              }}
                               sx={{ mr: 1 }}
                             >
                               <EditIcon fontSize="small" />
@@ -913,7 +924,11 @@ export const SearchAssetsPage = () => {
                             <IconButton 
                               size="small" 
                               color="error" 
-                              onClick={() => handleDeleteInstance((row as any).id_instancia, (row as any).instancia)}
+                              onClick={() => {
+                                if (row.id_instancia != null) {
+                                  handleDeleteInstance(row.id_instancia, row.instancia);
+                                }
+                              }}
                             >
                               <DeleteIcon fontSize="small" />
                             </IconButton>

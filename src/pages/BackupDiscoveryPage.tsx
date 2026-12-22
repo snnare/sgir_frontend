@@ -202,7 +202,7 @@ export const BackupDiscoveryPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [showNotification, showAlert]);
+  }, [showAlert]);
 
   useEffect(() => {
     fetchAllBackups();
@@ -224,34 +224,52 @@ export const BackupDiscoveryPage = () => {
 
   const filteredData = useMemo(() => {
     if (viewMode === 'detailed') {
-      return backups.filter(item => {
-        const searchStr = searchTerm.toLowerCase();
-        const matchesSearch = 
-          (item.nombre_base?.toLowerCase() || '').includes(searchStr) ||
-          (item.nombre_archivo?.toLowerCase() || '').includes(searchStr) ||
-          (item.ip || '').includes(searchStr) ||
-          (item.motor || '').toLowerCase().includes(searchStr) ||
-          (item.servidor || '').toLowerCase().includes(searchStr) ||
-          (item.instancia || '').toLowerCase().includes(searchStr);
-        
-        const matchesDbms = (() => {
-          if (dbmsFilter === 'all') return true;
-          const motorLower = (item.motor || '').toLowerCase();
-          if (dbmsFilter === 'mysql5') return motorLower.includes('mysql 5') || motorLower.includes('mysql5');
-          if (dbmsFilter === 'mysql8') return motorLower.includes('mysql 8') || motorLower.includes('mysql8');
-          if (dbmsFilter === 'mongo') return motorLower.includes('mongo');
-          if (dbmsFilter === 'oracle') return motorLower.includes('oracle');
-          return motorLower.includes(dbmsFilter.toLowerCase());
-        })();
-        
-        return matchesSearch && matchesDbms;
-      });
+      return backups
+        .filter(item => {
+          const searchStr = searchTerm.toLowerCase();
+          const matchesSearch = 
+            (item.nombre_base?.toLowerCase() || '').includes(searchStr) ||
+            (item.nombre_archivo?.toLowerCase() || '').includes(searchStr) ||
+            (item.ip || '').includes(searchStr) ||
+            (item.motor || '').toLowerCase().includes(searchStr) ||
+            (item.servidor || '').toLowerCase().includes(searchStr) ||
+            (item.instancia || '').toLowerCase().includes(searchStr);
+          
+          const matchesDbms = (() => {
+            if (dbmsFilter === 'all') return true;
+            const motorLower = (item.motor || '').toLowerCase();
+            if (dbmsFilter === 'mysql5') return motorLower.includes('mysql 5') || motorLower.includes('mysql5');
+            if (dbmsFilter === 'mysql8') return motorLower.includes('mysql 8') || motorLower.includes('mysql8');
+            if (dbmsFilter === 'mongo') return motorLower.includes('mongo');
+            if (dbmsFilter === 'oracle') return motorLower.includes('oracle');
+            return motorLower.includes(dbmsFilter.toLowerCase());
+          })();
+          
+          return matchesSearch && matchesDbms;
+        })
+        .map((item, idx) => ({
+          ...item,
+          viewType: 'detailed' as const,
+          id_composite: `${item.id_respaldo ?? idx}-${item.ip ?? ''}-${item.nombre_archivo ?? ''}`,
+        }));
     } else {
-      const grouped: { [key: string]: any } = {};
+      interface GroupedBackupRow {
+        viewType: 'compressed';
+        ip: string | undefined;
+        servidor: string | undefined;
+        instancia: string | undefined;
+        motor: string | undefined;
+        total_db: number;
+        peso_total_mb: number;
+        id_composite: string;
+        bases_de_datos: string[];
+      }
+      const grouped: Record<string, GroupedBackupRow> = {};
       backups.forEach(b => {
         const key = `${b.ip}-${b.instancia}`;
         if (!grouped[key]) {
           grouped[key] = {
+            viewType: 'compressed',
             ip: b.ip,
             servidor: b.servidor,
             instancia: b.instancia,
@@ -259,7 +277,7 @@ export const BackupDiscoveryPage = () => {
             total_db: 0,
             peso_total_mb: 0,
             id_composite: key,
-            bases_de_datos: [] as string[]
+            bases_de_datos: []
           };
         }
         grouped[key].total_db += 1;
@@ -669,7 +687,7 @@ export const BackupDiscoveryPage = () => {
             {filteredData.length > 0 ? (
               filteredData.map((row) => (
                 <TableRow key={row.id_composite} hover>
-                  {viewMode === 'detailed' ? (
+                  {row.viewType === 'detailed' ? (
                     <>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 700, fontFamily: '"JetBrains Mono", monospace' }}>
@@ -765,7 +783,7 @@ export const BackupDiscoveryPage = () => {
                       </TableCell>
                       <TableCell align="center">
                         <Chip 
-                          label={`${(row as any).total_db} archivos`}
+                          label={`${row.total_db} archivos`}
                           size="small"
                           color="primary"
                           variant="outlined"
@@ -774,7 +792,7 @@ export const BackupDiscoveryPage = () => {
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body2" sx={{ fontWeight: 700, fontFamily: 'monospace' }}>
-                          {formatSize((row as any).peso_total_mb)}
+                          {formatSize(row.peso_total_mb)}
                         </Typography>
                       </TableCell>
                       <TableCell align="center">

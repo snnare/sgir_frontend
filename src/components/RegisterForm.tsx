@@ -1,8 +1,9 @@
 import { Box, TextField, Button, Typography, Link, Stack, Alert, CircularProgress, IconButton, InputAdornment } from '@mui/material';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { getApiErrorMessage } from '../api/errors';
 import { RegisterSchema, type RegisterInput } from '../api/types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from './GlobalNotification';
@@ -27,7 +28,7 @@ export const RegisterForm = () => {
     handleSubmit,
     formState: { errors },
   } = useForm<RegisterInput>({
-    resolver: zodResolver(RegisterSchema) as any,
+    resolver: zodResolver(RegisterSchema) as unknown as Resolver<RegisterInput>,
     defaultValues: {
       id_rol: 2,
       id_estado_usuario: 1
@@ -37,15 +38,13 @@ export const RegisterForm = () => {
   const onSubmit = async (data: RegisterInput) => {
     try {
       // Omitimos confirmPassword antes de enviar al backend
-      const { confirmPassword, ...registerData } = data;
-      await registerAction(registerData as any);
+      const { confirmPassword: _confirmPassword, ...registerData } = data;
+      await registerAction(registerData as unknown as RegisterInput);
       showNotification('¡Usuario registrado con éxito! Ya puedes iniciar sesión.', 'success');
       // Tras registro exitoso, enviamos al login
       navigate('/login');
-    } catch (err: any) {
-      const message = err.response?.data?.detail || 'Error en el registro';
-      const formattedMessage = typeof message === 'string' ? message : JSON.stringify(message);
-      showNotification(formattedMessage, 'error');
+    } catch (err: unknown) {
+      showNotification(getApiErrorMessage(err, 'Error en el registro'), 'error');
       console.error('Registration failed', err);
     }
   };
@@ -56,7 +55,7 @@ export const RegisterForm = () => {
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit as any)} noValidate sx={{ width: '100%', mt: 1 }}>
+    <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate sx={{ width: '100%', mt: 1 }}>
       <Stack spacing={2}>
         {errorStore && (
           <Alert severity="error" sx={{ mb: 2 }}>

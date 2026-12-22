@@ -3,7 +3,7 @@ import { getHealthStatus } from '../api/healthService';
 
 interface HealthState {
   status: 'online' | 'offline' | 'loading' | 'idle';
-  data: any | null;
+  data: { message?: string; status?: string } | null;
   checkConnection: () => Promise<void>;
 }
 
@@ -15,7 +15,7 @@ export const useHealthStore = create<HealthState>((set) => ({
     try {
       const data = await getHealthStatus();
       set({ data, status: 'online' });
-    } catch (error) {
+    } catch {
       set({ status: 'offline', data: null });
     }
   },

@@ -14,6 +14,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import { getInstances, getServers, getDbms, getGeneralStatuses, deleteInstance } from '../api/infrastructureService';
 import { type Instance, type Server, type Dbms, type GeneralStatus } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { FilterBar } from '../components/FilterBar';
 
@@ -75,9 +76,9 @@ export const InstancesPage = () => {
           showNotification(`Instancia "${name}" eliminada exitosamente`, 'success');
           // Update local state
           setInstances(prev => prev.filter(inst => inst.id_instancia !== id));
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting instance:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la instancia', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la instancia'), 'error');
         }
       }
     });

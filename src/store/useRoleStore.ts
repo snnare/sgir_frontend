@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getRoles, getRoleById } from '../api/roleService';
+import { getApiErrorMessage } from '../api/errors';
 import type { Role } from '../api/types';
 
 interface RoleState {
@@ -21,8 +22,8 @@ export const useRoleStore = create<RoleState>((set) => ({
         try {
             const roles = await getRoles();
             set({ roles, loading: false });
-        } catch (error: any) {
-            set({ error: error.message || 'Error al obtener roles', loading: false });
+        } catch (error: unknown) {
+            set({ error: getApiErrorMessage(error, 'Error al obtener roles'), loading: false });
         }
     },
 
@@ -32,8 +33,8 @@ export const useRoleStore = create<RoleState>((set) => ({
             const role = await getRoleById(id);
             set({ loading: false });
             return role;
-        } catch (error: any) {
-            set({ error: error.message || 'Error al obtener el rol', loading: false });
+        } catch (error: unknown) {
+            set({ error: getApiErrorMessage(error, 'Error al obtener el rol'), loading: false });
             return null;
         }
     },

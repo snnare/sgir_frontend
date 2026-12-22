@@ -20,9 +20,17 @@ import { CredentialForm } from '../components/CredentialForm';
 import { createMonitoringSession } from '../api/monitoringService';
 import { createServer, createInstance, createCredential, getDbms, updateServer, updateCredential } from '../api/infrastructureService';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { type ServerCreateInput, type CredentialCreateInput, type Dbms } from '../api/types';
 
 type MonitoringScope = 'basic' | 'database' | 'both';
+
+interface WizardDbInstance {
+  id_dbms: number;
+  nombre_instancia: string;
+  puerto: number;
+  sid?: string;
+}
 
 export const AddServerPage = () => {
   const navigate = useNavigate();
@@ -32,7 +40,7 @@ export const AddServerPage = () => {
 
   // In-memory data collected during the wizard steps
   const [serverData, setServerData] = useState<ServerCreateInput | null>(null);
-  const [dbInstanceData, setDbInstanceData] = useState<any | null>(null);
+  const [dbInstanceData, setDbInstanceData] = useState<WizardDbInstance | null>(null);
   const [sshCredential, setSshCredential] = useState<CredentialCreateInput | null>(null);
   const [dbCredential, setDbCredential] = useState<CredentialCreateInput | null>(null);
 
@@ -62,7 +70,7 @@ export const AddServerPage = () => {
   };
 
   // Called when Step 1 (ServerForm) submits successfully in wizard mode
-  const handleServerFormSubmit = async (serverFields: ServerCreateInput, dbInstanceFields: any) => {
+  const handleServerFormSubmit = async (serverFields: ServerCreateInput, dbInstanceFields?: WizardDbInstance | null) => {
     try {
       let serverId = createdServerId;
       const isDbMon = scope === 'both' || scope === 'database';
@@ -99,7 +107,7 @@ export const AddServerPage = () => {
       }
 
       setServerData(serverFields);
-      setDbInstanceData(dbInstanceFields);
+      setDbInstanceData(dbInstanceFields ?? null);
       
       // Choose initial sub-step for credentials
       if (isSshMon) {
@@ -108,9 +116,9 @@ export const AddServerPage = () => {
         setCredSubStep('db');
       }
       setActiveStep(2);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in step 1 submission:', error);
-      showNotification('Error al guardar datos del servidor: ' + (error.response?.data?.detail || error.message), 'error');
+      showNotification('Error al guardar datos del servidor: ' + getApiErrorMessage(error), 'error');
       throw error; // Re-throw so form isSubmitting state stays correct
     }
   };
@@ -141,15 +149,15 @@ export const AddServerPage = () => {
       } else {
         setActiveStep(3);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in SSH credential submission:', error);
-      showNotification('Error al guardar credencial SSH: ' + (error.response?.data?.detail || error.message), 'error');
+      showNotification('Error al guardar credencial SSH: ' + getApiErrorMessage(error), 'error');
       throw error;
     }
   };
 
   // Called when Step 2 DB form submits successfully
-  const handleDbCredentialSubmit = async (credentialFields: CredentialCreateInput, extraData?: any) => {
+  const handleDbCredentialSubmit = async (credentialFields: CredentialCreateInput, extraData?: Record<string, unknown> | null) => {
     try {
       if (!createdServerId) {
         showNotification('Error: El servidor no ha sido registrado correctamente.', 'error');
@@ -169,16 +177,17 @@ export const AddServerPage = () => {
       }
 
       setDbCredential(credentialFields);
-      if (extraData?.oracle_sid !== undefined) {
-        setDbInstanceData((prev: any) => prev ? {
+      if (typeof extraData?.oracle_sid === 'string') {
+        const oracleSid = extraData.oracle_sid;
+        setDbInstanceData((prev) => prev ? {
           ...prev,
-          sid: extraData.oracle_sid
+          sid: oracleSid
         } : null);
       }
       setActiveStep(3);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in DB credential submission:', error);
-      showNotification('Error al guardar credencial DBMS: ' + (error.response?.data?.detail || error.message), 'error');
+      showNotification('Error al guardar credencial DBMS: ' + getApiErrorMessage(error), 'error');
       throw error;
     }
   };
@@ -220,13 +229,9 @@ export const AddServerPage = () => {
 
       showNotification('¡Servidor y componentes registrados con éxito!', 'success');
       setActiveStep(4); // Advance to completion screen
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error activating monitoring session:', error);
-      const backendError = error.response?.data?.detail;
-      const errorMessage = Array.isArray(backendError)
-        ? backendError.map((d: any) => `${d.loc?.[d.loc.length - 1] || 'Campo'}: ${d.msg}`).join(', ')
-        : (typeof backendError === 'string' ? backendError : 'Error al activar el monitoreo del servidor.');
-      showNotification(`Error de Activación: ${errorMessage}`, 'error');
+      showNotification(`Error de Activación: ${getApiErrorMessage(error, 'Error al activar el monitoreo del servidor.')}`, 'error');
     } finally {
       setIsRegistering(false);
     }

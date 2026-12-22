@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getApiErrorMessage } from '../api/errors';
 import { 
     getServers, getServerById, getInstancesByServer, 
     getDbms, getCredentialsByServer, getCriticalities, getGeneralStatuses 
@@ -41,8 +42,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const servers = await getServers();
             set({ servers, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -51,8 +52,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const server = await getServerById(id);
             set({ currentServer: server, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -61,8 +62,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const instances = await getInstancesByServer(serverId);
             set({ instances, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -71,8 +72,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const dbmsList = await getDbms();
             set({ dbmsList, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -81,8 +82,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const credentials = await getCredentialsByServer(serverId);
             set({ credentials, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -94,8 +95,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const data = await getCriticalities();
             set({ criticalities: data, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -107,8 +108,8 @@ export const useInfrastructureStore = create<InfrastructureState>((set, get) => 
         try {
             const data = await getGeneralStatuses();
             set({ statuses: data, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 }));

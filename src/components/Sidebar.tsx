@@ -87,7 +87,7 @@ export const Sidebar = ({ open: pinned, onToggle }: SidebarProps) => {
         await resumeMonitoring();
         showNotification('Monitoreo reanudado exitosamente', 'success');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error toggling scheduler:', error);
     }
   };

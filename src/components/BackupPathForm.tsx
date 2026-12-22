@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { 
   Box, TextField, Button, Stack, MenuItem, InputAdornment, CircularProgress 
 } from '@mui/material';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
+import { getApiErrorMessage } from '../api/errors';
 import { zodResolver } from '@hookform/resolvers/zod';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import StorageIcon from '@mui/icons-material/Storage';
@@ -38,7 +39,7 @@ export const BackupPathForm = ({ initialData, isEdit = false }: BackupPathFormPr
     formState: { errors, isSubmitting },
     reset
   } = useForm<BackupPathCreateInput>({
-    resolver: zodResolver(BackupPathCreateSchema) as any,
+    resolver: zodResolver(BackupPathCreateSchema) as unknown as Resolver<BackupPathCreateInput>,
     defaultValues: initialData ? {
       ...initialData,
       id_servidor: initialData.id_servidor || undefined
@@ -68,9 +69,9 @@ export const BackupPathForm = ({ initialData, isEdit = false }: BackupPathFormPr
         showNotification('Ruta de respaldo registrada correctamente', 'success');
       }
       navigate('/backups/rutas');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving backup path:', error);
-      showNotification(error.response?.data?.detail || 'Error al guardar la ruta', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al guardar la ruta'), 'error');
     }
   };
 

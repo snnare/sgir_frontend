@@ -87,7 +87,14 @@ export const ProfileDetails = () => {
   );
 };
 
-const DataRow = ({ label, value, isMono = false, color }: any) => (
+interface DataRowProps {
+  label: string;
+  value: React.ReactNode;
+  isMono?: boolean;
+  color?: string;
+}
+
+const DataRow = ({ label, value, isMono = false, color }: DataRowProps) => (
   <Stack direction="row" sx={{ py: 0.5, justifyContent: 'space-between', alignItems: 'center' }}>
     <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500, pr: 2 }}>
       {label}

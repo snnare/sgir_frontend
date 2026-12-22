@@ -15,6 +15,7 @@ import StorageIcon from '@mui/icons-material/Storage';
 import DnsIcon from '@mui/icons-material/Dns';
 import { useBackupStore } from '../store/useBackupStore';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { MetricCard } from '../components/MetricCard';
 import { FilterBar } from '../components/FilterBar';
@@ -67,9 +68,9 @@ export const BackupPathsPage = () => {
           showNotification('Ruta eliminada correctamente', 'success');
           const data = await getBackupPathsDetails();
           setDetailsList(data);
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting path:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la ruta', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la ruta'), 'error');
         }
       }
     });
@@ -82,7 +83,7 @@ export const BackupPathsPage = () => {
       const data = await getBackupPathsDetails();
       setDetailsList(data);
       showNotification('Datos de rutas actualizados', 'info');
-    } catch (error) {
+    } catch {
       setDetailsList([]);
     } finally {
       setLoading(false);

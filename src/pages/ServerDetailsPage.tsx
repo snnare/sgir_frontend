@@ -99,9 +99,9 @@ export const ServerDetailsPage = () => {
     };
 
     if (healthStatus?.live_metrics) {
-      const lm = healthStatus.live_metrics as any;
+      const lm: unknown = healthStatus.live_metrics;
       if (typeof lm === 'string') {
-        const parts = (lm as string).split('|');
+        const parts = lm.split('|');
         if (parts.length >= 5) {
           const [cpu, ram, disksRaw, uptime, timestamp] = parts;
           const disks: Record<string, number> = {};
@@ -119,13 +119,22 @@ export const ServerDetailsPage = () => {
             timestamp: parseInt(timestamp) || 0
           };
         }
-      } else if (typeof lm === 'object') {
-        const obj = lm as any;
+      } else if (typeof lm === 'object' && lm !== null) {
+        const obj = lm as {
+          cpu_usage?: number;
+          cpu?: number;
+          ram_usage?: number;
+          ram?: number;
+          disks?: Record<string, number>;
+          disk_usage?: number;
+          uptime?: string | number;
+          timestamp?: number;
+        };
         parsed = {
           cpu: obj.cpu_usage ?? obj.cpu ?? 0,
           ram: obj.ram_usage ?? obj.ram ?? 0,
           disks: obj.disks ?? { '/': obj.disk_usage ?? 0 },
-          uptime: parseFloat(obj.uptime) || 0,
+          uptime: parseFloat(String(obj.uptime ?? 0)) || 0,
           timestamp: obj.timestamp || 0
         };
       }
@@ -256,7 +265,7 @@ export const ServerDetailsPage = () => {
       if (isRefresh) {
         showNotification('Métricas actualizadas en tiempo real', 'success');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[ServerDetails] Error loading data:', err);
       showNotification('Error al consultar información técnica del servidor', 'error');
       showAlert({
@@ -350,7 +359,7 @@ export const ServerDetailsPage = () => {
     return dbms ? dbms.nombre_dbms : 'RDBMS';
   };
 
-  const getEngineDetails = (engineName: string, metricsData?: any) => {
+  const getEngineDetails = (engineName: string, metricsData?: { hit_ratio?: number }) => {
     const nameLower = engineName.toLowerCase();
     let labelShort = 'MET';
     let labelFull = 'Métrica del Motor';

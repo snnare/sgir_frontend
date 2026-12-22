@@ -10,6 +10,7 @@ import DnsIcon from '@mui/icons-material/Dns';
 import KeyIcon from '@mui/icons-material/Key';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { getApiErrorMessage } from '../api/errors';
 import { 
     getServers, getInstancesByServer, getCredentialsByServer, discoverInventory 
 } from '../api/infrastructureService';
@@ -49,7 +50,7 @@ export const DiscoveryWizard = ({ open, onClose, onSuccess }: DiscoveryWizardPro
           const data = await getServers();
           // Solo servidores con monitoreo de BD habilitado
           setServers(data.filter(s => s.monitoreo_db));
-        } catch (err) {
+        } catch {
           setError('Error al cargar servidores');
         } finally {
           setLoading(false);
@@ -74,7 +75,7 @@ export const DiscoveryWizard = ({ open, onClose, onSuccess }: DiscoveryWizardPro
         try {
           const data = await getInstancesByServer(Number(selectedServerId));
           setInstances(data);
-        } catch (err) {
+        } catch {
           setError('Error al cargar instancias');
         } finally {
           setLoading(false);
@@ -93,7 +94,7 @@ export const DiscoveryWizard = ({ open, onClose, onSuccess }: DiscoveryWizardPro
           const data = await getCredentialsByServer(Number(selectedServerId));
           // En CredentialEnriched, el tipo está anidado: c.tipo.id_tipo_acceso
           setCredentials(data.filter(c => c.tipo.id_tipo_acceso === 2));
-        } catch (err) {
+        } catch {
           setError('Error al cargar credenciales');
         } finally {
           setLoading(false);
@@ -115,9 +116,9 @@ export const DiscoveryWizard = ({ open, onClose, onSuccess }: DiscoveryWizardPro
       const res = await discoverInventory(Number(selectedInstanceId), Number(selectedCredentialId));
       setResult(res);
       onSuccess(); // Refrescar tabla de fondo
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.detail || 'Error durante el descubrimiento');
+      setError(getApiErrorMessage(err, 'Error durante el descubrimiento'));
     } finally {
       setExecution(false);
     }

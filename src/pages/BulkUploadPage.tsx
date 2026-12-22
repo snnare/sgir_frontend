@@ -12,6 +12,7 @@ import { BackButton } from '../components/BackButton';
 import { useState, useRef } from 'react';
 import { importBulkServers } from '../api/infrastructureService';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useAlertStore } from '../store/useAlertStore';
 import type { ImportSummary } from '../api/types';
 
@@ -121,8 +122,6 @@ export const BulkUploadPage = () => {
     setIsUploading(true);
     setSummary(null);
     try {
-      console.log(`[Carga Masiva - ${type}] Iniciando carga de archivo:`, file.name);
-      
       let result: ImportSummary;
       if (config.apiCall) {
         // Ejecución real con el endpoint del backend
@@ -133,7 +132,6 @@ export const BulkUploadPage = () => {
         result = config.mockResult(file);
       }
 
-      console.log('Resultado de la importación:', result);
       setSummary(result);
       
       if (result.errores.length === 0) {
@@ -145,12 +143,11 @@ export const BulkUploadPage = () => {
       } else {
         showNotification(`Importación finalizada con ${result.errores.length} errores.`, 'warning');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error detallado en BulkUpload:', error);
-      const message = error.response?.data?.detail || 'Error al procesar el archivo.';
       showAlert({
         title: 'Error de Carga',
-        description: typeof message === 'string' ? message : 'El archivo CSV contiene registros duplicados, un formato de red inválido, o campos vacíos.',
+        description: getApiErrorMessage(error, 'El archivo CSV contiene registros duplicados, un formato de red inválido, o campos vacíos.'),
         severity: 'error'
       });
     } finally {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getApiErrorMessage } from '../api/errors';
 import { 
     getAlertsByServer, getAlertLevels, getMonitoringSummary, 
     getHostMetrics, getMySQLMetrics, getMongoDBMetrics,
@@ -100,8 +101,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const alerts = await getAlertsByServer(serverId);
             set({ alerts, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -110,8 +111,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const alerts = await getAlerts();
             set({ alerts, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -120,8 +121,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const alerts = await getAlertsToday();
             set({ alerts, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -130,8 +131,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const alerts = await getAlertsRecent(limit);
             set({ alerts, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -140,8 +141,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const alertLevels = await getAlertLevels();
             set({ alertLevels, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -150,8 +151,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const summary = await getMonitoringSummary(serverId);
             set({ summary, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -159,7 +160,7 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const globalSummary = await getGlobalSummary();
             set({ globalSummary });
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Error fetching global summary:', err);
         }
     },
@@ -169,8 +170,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const hostMetrics = await getHostMetrics(serverId, credId);
             set({ hostMetrics, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -179,8 +180,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const mysqlMetrics = await getMySQLMetrics(serverId, credId);
             set({ mysqlMetrics, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -189,8 +190,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const mongodbMetrics = await getMongoDBMetrics(serverId, credId);
             set({ mongodbMetrics, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -199,8 +200,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const sessions = await getMonitoringSessions();
             set({ sessions, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -209,8 +210,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const sessionDetail = await getMonitoringStatus(id);
             set({ sessionDetail, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -218,7 +219,7 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const status = await getSchedulerStatus();
             set({ schedulerStatus: status });
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Error fetching scheduler status:', err);
         }
     },
@@ -228,8 +229,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const status = await pauseScheduler();
             set({ schedulerStatus: status, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -238,8 +239,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
         try {
             const status = await resumeScheduler();
             set({ schedulerStatus: status, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -252,7 +253,7 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                     [serverId]: data
                 }
             }));
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(`Error fetching health status for server ${serverId}:`, err);
         }
     },
@@ -268,10 +269,10 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                 return;
             }
 
-            // Procesamos el caché. El backend envía Record<number, HealthStatus | string | any>
+            // Procesamos el caché. El backend envía Record<number, HealthStatus | string>
             const mappedMetrics: Record<number, HealthStatus> = {};
             
-            Object.entries(data).forEach(([id, info]: [string, any]) => {
+            Object.entries(data).forEach(([id, info]: [string, unknown]) => {
                 const serverId = parseInt(id);
                 let parsedHealth: HealthStatus | null = null;
 
@@ -281,7 +282,7 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                         // Caso: status|last_check|is_stale|cpu|ram|disks|uptime|timestamp
                         const [status, last_check, is_stale, cpu, ram, disksRaw, uptime, timestamp] = parts;
                         parsedHealth = {
-                            status: status as any,
+                            status: status as HealthStatus['status'],
                             last_check,
                             is_stale: is_stale === 'true',
                             live_metrics: parseLiveMetricsString(`${cpu}|${ram}|${disksRaw}|${uptime}|${timestamp}`)
@@ -296,21 +297,23 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                         };
                     }
                 } else if (info && typeof info === 'object') {
-                    if ('live_metrics' in info) {
+                    const obj = info as Record<string, unknown>;
+                    if ('live_metrics' in obj) {
                         // Caso: Es un objeto HealthStatus completo
+                        const healthObj = obj as unknown as HealthStatus;
                         parsedHealth = {
-                            ...info,
-                            live_metrics: typeof info.live_metrics === 'string' 
-                                ? parseLiveMetricsString(info.live_metrics)
-                                : info.live_metrics
+                            ...healthObj,
+                            live_metrics: typeof obj.live_metrics === 'string'
+                                ? parseLiveMetricsString(obj.live_metrics)
+                                : healthObj.live_metrics
                         };
-                    } else if ('cpu' in info || 'ram' in info) {
+                    } else if ('cpu' in obj || 'ram' in obj) {
                         // Caso: El objeto es directamente las métricas
                         parsedHealth = {
                             status: 'healthy',
-                            last_check: info.last_update || info.timestamp || new Date().toISOString(),
+                            last_check: String(obj.last_update || obj.timestamp || new Date().toISOString()),
                             is_stale: false,
-                            live_metrics: info
+                            live_metrics: obj as unknown as HealthStatus['live_metrics']
                         };
                     }
                 }
@@ -320,9 +323,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                 }
             });
             
-            // console.log('[MonitoringStore] Mapped Metrics:', mappedMetrics);
             set({ liveMetrics: mappedMetrics });
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('[MonitoringStore] Error fetching live cache:', err);
         }
     },
@@ -338,11 +340,11 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                     isLoading: false
                 }
             }));
-        } catch (err: any) {
+        } catch (err: unknown) {
             set((state) => ({
                 databaseMetrics: {
                     ...state.databaseMetrics,
-                    error: err.message || 'Error al obtener el resumen global de BD',
+                    error: getApiErrorMessage(err, 'Error al obtener el resumen global de BD'),
                     isLoading: false
                 }
             }));
@@ -360,11 +362,11 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                     isLoading: false
                 }
             }));
-        } catch (err: any) {
+        } catch (err: unknown) {
             set((state) => ({
                 databaseMetrics: {
                     ...state.databaseMetrics,
-                    error: err.message || 'Error al obtener la caché en vivo de BD',
+                    error: getApiErrorMessage(err, 'Error al obtener la caché en vivo de BD'),
                     isLoading: false
                 }
             }));
@@ -387,11 +389,11 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                 }
             }));
             return response;
-        } catch (err: any) {
+        } catch (err: unknown) {
             set((state) => ({
                 databaseMetrics: {
                     ...state.databaseMetrics,
-                    error: err.message || 'Error durante el auto-descubrimiento de BD',
+                    error: getApiErrorMessage(err, 'Error durante el auto-descubrimiento de BD'),
                     isLoading: false
                 }
             }));
@@ -415,11 +417,11 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
                     }
                 };
             });
-        } catch (err: any) {
+        } catch (err: unknown) {
             set((state) => ({
                 databaseMetrics: {
                     ...state.databaseMetrics,
-                    error: err.message || `Error al refrescar la instancia ${instanciaId}`,
+                    error: getApiErrorMessage(err, `Error al refrescar la instancia ${instanciaId}`),
                     isLoading: false
                 }
             }));
@@ -458,8 +460,8 @@ export const useMonitoringStore = create<MonitoringState>((set) => ({
             });
             
             set({ dbLiveMetricsUnified: mappedMetrics, loading: false });
-        } catch (err: any) {
-            set({ error: err.message || 'Error al obtener la caché en vivo unificada de BD', loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err, 'Error al obtener la caché en vivo unificada de BD'), loading: false });
         }
     }
 }));

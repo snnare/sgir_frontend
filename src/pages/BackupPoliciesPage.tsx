@@ -14,6 +14,7 @@ import SearchOffIcon from '@mui/icons-material/SearchOff';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useBackupStore } from '../store/useBackupStore';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { MetricCard } from '../components/MetricCard';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -78,9 +79,9 @@ export const BackupPoliciesPage = () => {
         try {
           await deletePolicy(id);
           showNotification('Política eliminada correctamente', 'success');
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting policy:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la política', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la política'), 'error');
         }
       }
     });

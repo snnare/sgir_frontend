@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getAuditLogs, getAuditEventTypes } from '../api/auditService';
+import { getApiErrorMessage } from '../api/errors';
 import type { AuditLog, AuditEventType } from '../api/types';
 
 interface AuditState {
@@ -38,8 +39,8 @@ export const useAuditStore = create<AuditState>((set, get) => ({
                 skip: currentSkip + newLogs.length,
                 hasMore: newLogs.length === limit
             }));
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -54,8 +55,8 @@ export const useAuditStore = create<AuditState>((set, get) => ({
         try {
             const eventTypes = await getAuditEventTypes();
             set({ eventTypes, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 }));

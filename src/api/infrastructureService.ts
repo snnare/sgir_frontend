@@ -44,11 +44,11 @@ export const deleteServer = async (id: number): Promise<void> => {
     await api.delete(`/crud/servidores/${id}`);
 };
 
-export const checkServerByIp = async (ip: string): Promise<any> => {
+export const checkServerByIp = async (ip: string): Promise<Record<string, unknown>> => {
     const { data } = await api.get(`/crud/servidores/ip/${ip}`, {
         validateStatus: (status) => status === 200 || status === 404
     });
-    return data;
+    return data as Record<string, unknown>;
 };
 
 export const pingServer = async (ip: string): Promise<boolean> => {
@@ -66,7 +66,7 @@ export const getInstancesByServer = async (serverId: number): Promise<Instance[]
     return z.array(InstanceSchema).parse(data);
 };
 
-export const createInstance = async (instanceData: any): Promise<Instance> => {
+export const createInstance = async (instanceData: Record<string, unknown>): Promise<Instance> => {
     const { data } = await api.post('/crud/instancias/', instanceData);
     return InstanceSchema.parse(data);
 };
@@ -146,12 +146,13 @@ export interface ConnectionTestRequest {
     puerto?: number;
     usuario: string;
     password?: string;
+    oracle_sid?: string;
 }
 
 export interface ConnectionTestResponse {
     status: string;
     message: string;
-    details?: any;
+    details?: Record<string, unknown>;
 }
 
 export const testConnectionDb = async (motorPath: string, testData: ConnectionTestRequest): Promise<ConnectionTestResponse> => {
@@ -197,9 +198,9 @@ export const discoverFilesystems = async (serverId: number, signal?: AbortSignal
     return FilesystemDiscoveryResponseSchema.parse(data);
 };
 
-export const upsertPartition = async (partitionData: PartitionUpsertInput): Promise<any> => {
+export const upsertPartition = async (partitionData: PartitionUpsertInput): Promise<Record<string, unknown>> => {
     const { data } = await api.post('/crud/particiones/register-upsert', partitionData);
-    return data;
+    return data as Record<string, unknown>;
 };
 
 export const getPartitionsByServer = async (serverId: number): Promise<PartitionResponse[]> => {
@@ -215,7 +216,7 @@ export const deleteBaseDatos = async (id: number): Promise<void> => {
     await api.delete(`/crud/bases-de-datos/${id}`);
 };
 
-export const updateInstance = async (id: number, instanceData: any): Promise<Instance> => {
+export const updateInstance = async (id: number, instanceData: Record<string, unknown>): Promise<Instance> => {
     const { data } = await api.put(`/crud/instancias/${id}`, instanceData);
     return InstanceSchema.parse(data);
 };

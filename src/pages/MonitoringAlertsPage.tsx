@@ -106,9 +106,9 @@ export const MonitoringAlertsPage = () => {
                   <TableRow key={alert.id_alerta} hover>
                     <TableCell>
                       <Chip 
-                        icon={level.icon as any}
+                        icon={level.icon}
                         label={level.label} 
-                        color={level.color as any} 
+                        color={level.color as 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'} 
                         size="small" 
                         sx={{ fontWeight: 800, fontSize: '0.65rem', borderRadius: 1.5 }}
                       />

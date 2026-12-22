@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useMonitoringStore } from '../store/useMonitoringStore';
 import { type DBDiscoveryResponse } from '../api/types';
+import { getApiErrorMessage } from '../api/errors';
 
 /**
  * Hook para el Resumen Global de Bases de Datos (global-summary).
@@ -93,8 +94,8 @@ export const useTriggerDBDiscoverAll = () => {
             const result = await triggerDBDiscoverAll();
             setData(result);
             return result;
-        } catch (err: any) {
-            const errMsg = err.message || 'Error al disparar el auto-descubrimiento';
+        } catch (err: unknown) {
+            const errMsg = getApiErrorMessage(err, 'Error al disparar el auto-descubrimiento');
             setError(errMsg);
             throw err;
         } finally {

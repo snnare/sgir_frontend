@@ -14,6 +14,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import LanIcon from '@mui/icons-material/Lan';
 
+import { getApiErrorMessage } from '../api/errors';
 import { getServers, getInstancesByServer, getCredentialsByServer } from '../api/infrastructureService';
 import { getBackupPathsByServer } from '../api/backupService';
 import { discoverBackups, discoverBackupsCustom, discoverInstanceBackups } from '../api/monitoringService';
@@ -65,7 +66,7 @@ export const BackupDiscoveryWizard = ({ open, onClose, onSuccess }: BackupDiscov
         try {
           const data = await getServers();
           setServers(data);
-        } catch (err) {
+        } catch {
           setError('Error al cargar servidores');
         } finally {
           setLoading(false);
@@ -109,7 +110,7 @@ export const BackupDiscoveryWizard = ({ open, onClose, onSuccess }: BackupDiscov
           } else {
             setSelectedCredentialId('');
           }
-        } catch (err) {
+        } catch {
           setError('Error al cargar detalles del servidor');
           setSelectedCredentialId('');
         } finally {
@@ -164,9 +165,9 @@ export const BackupDiscoveryWizard = ({ open, onClose, onSuccess }: BackupDiscov
       setResult(res);
       onSuccess(res, scanMode); // Refrescar tabla en la vista principal
       setActiveStep(3); // Ir al paso final
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.detail || 'Error durante el descubrimiento de respaldos físico');
+      setError(getApiErrorMessage(err, 'Error durante el descubrimiento de respaldos físico'));
     } finally {
       setExecuting(false);
     }

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { login as loginService, register as registerService, getMe, logout as logoutService, updateUser as updateUserService } from '../api/authService';
+import { getApiErrorMessage } from '../api/errors';
 import type { LoginInput, RegisterInput, UserResponse, UserUpdateInput } from '../api/types';
 
 interface AuthState {
@@ -33,14 +34,8 @@ export const useAuthStore = create<AuthState>()(
                     
                     const user = await getMe();
                     set({ user, status: 'authenticated' });
-                } catch (error: any) {
-                    let message = 'Error en el inicio de sesión';
-                    if (error.response?.data?.detail) {
-                        message = typeof error.response.data.detail === 'string' 
-                            ? error.response.data.detail 
-                            : JSON.stringify(error.response.data.detail);
-                    }
-                    set({ status: 'unauthenticated', error: message });
+                } catch (error: unknown) {
+                    set({ status: 'unauthenticated', error: getApiErrorMessage(error, 'Error en el inicio de sesión') });
                     throw error;
                 }
             },
@@ -50,14 +45,8 @@ export const useAuthStore = create<AuthState>()(
                 try {
                     await registerService(userData);
                     set({ status: 'unauthenticated', error: null });
-                } catch (error: any) {
-                    let message = 'Error en el registro';
-                    if (error.response?.data?.detail) {
-                        message = typeof error.response.data.detail === 'string' 
-                            ? error.response.data.detail 
-                            : JSON.stringify(error.response.data.detail);
-                    }
-                    set({ status: 'unauthenticated', error: message });
+                } catch (error: unknown) {
+                    set({ status: 'unauthenticated', error: getApiErrorMessage(error, 'Error en el registro') });
                     throw error;
                 }
             },
@@ -70,14 +59,8 @@ export const useAuthStore = create<AuthState>()(
                 try {
                     const updatedUser = await updateUserService(user.id_usuario, userData);
                     set({ user: updatedUser, status: 'authenticated' });
-                } catch (error: any) {
-                    let message = 'Error al actualizar el perfil';
-                    if (error.response?.data?.detail) {
-                        message = typeof error.response.data.detail === 'string' 
-                            ? error.response.data.detail 
-                            : JSON.stringify(error.response.data.detail);
-                    }
-                    set({ status: 'authenticated', error: message });
+                } catch (error: unknown) {
+                    set({ status: 'authenticated', error: getApiErrorMessage(error, 'Error al actualizar el perfil') });
                     throw error;
                 }
             },

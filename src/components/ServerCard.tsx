@@ -49,19 +49,23 @@ export const ServerCard = memo(({
   }, [dbmsList, fetchDbmsList]);
 
   useEffect(() => {
-    if (server.monitoreo_db) {
+    if (!server.monitoreo_db) return;
+    let cancelled = false;
+    const load = async () => {
       setInstancesLoading(true);
-      getInstancesByServer(server.id_servidor)
-        .then((data) => {
-          setInstances(data);
-        })
-        .catch((err) => {
-          console.error("Error fetching instances for server:", server.id_servidor, err);
-        })
-        .finally(() => {
-          setInstancesLoading(false);
-        });
-    }
+      try {
+        const data = await getInstancesByServer(server.id_servidor);
+        if (!cancelled) setInstances(data);
+      } catch (err) {
+        console.error('Error fetching instances for server:', server.id_servidor, err);
+      } finally {
+        if (!cancelled) setInstancesLoading(false);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, [server.id_servidor, server.monitoreo_db]);
 
   const getDbmsName = (id_dbms: number) => {
@@ -69,7 +73,7 @@ export const ServerCard = memo(({
     return dbms ? dbms.nombre_dbms : 'RDBMS';
   };
 
-  const getEngineDetails = (engineName: string, metrics?: any) => {
+  const getEngineDetails = (engineName: string, metrics?: { hit_ratio?: number }) => {
     const nameLower = engineName.toLowerCase();
     let labelShort = 'MET';
     let labelFull = 'Métrica del Motor';

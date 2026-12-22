@@ -17,6 +17,9 @@ import {
   CredentialUpdateSchema, type CredentialUpdateInput, type Server 
 } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
+import type { ConnectionTestRequest } from '../api/infrastructureService';
+import type { Dbms } from '../api/types';
 import { FormPageLayout } from '../components/FormPageLayout';
 
 export const EditCredentialPage = () => {
@@ -28,7 +31,7 @@ export const EditCredentialPage = () => {
   const [servers, setServers] = useState<Server[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [dbmsList, setDbmsList] = useState<any[]>([]);
+  const [dbmsList, setDbmsList] = useState<Dbms[]>([]);
 
   const {
     register,
@@ -40,11 +43,11 @@ export const EditCredentialPage = () => {
   } = useForm<CredentialUpdateInput>({
     resolver: zodResolver(CredentialUpdateSchema),
     defaultValues: {
-      id_servidor: '' as any,
-      id_tipo_acceso: '' as any,
+      id_servidor: '' as unknown as number,
+      id_tipo_acceso: '' as unknown as number,
       usuario: '',
       password: '',
-      id_estado_credencial: '' as any,
+      id_estado_credencial: '' as unknown as number,
     }
   });
 
@@ -99,7 +102,7 @@ export const EditCredentialPage = () => {
 
     setTesting(true);
     try {
-      const payload: any = {
+      const payload: ConnectionTestRequest = {
         direccion_ip: selectedServer.direccion_ip,
         puerto: values.id_tipo_acceso === 1 ? 22 : undefined,
         usuario: values.usuario,
@@ -140,11 +143,9 @@ export const EditCredentialPage = () => {
       } else {
         showNotification(response.message || 'La conexión falló', 'error');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error en Test Conexión:', error);
-      const detail = error.response?.data?.detail;
-      const message = typeof detail === 'string' ? detail : 'Error al intentar conectar con el servidor';
-      showNotification(message, 'error');
+      showNotification(getApiErrorMessage(error, 'Error al intentar conectar con el servidor'), 'error');
     } finally {
       setTesting(false);
     }
@@ -156,15 +157,15 @@ export const EditCredentialPage = () => {
     try {
       // Eliminamos campos vacíos para el PUT parcial
       const filteredData = Object.fromEntries(
-        Object.entries(data).filter(([_, value]) => value !== undefined && value !== '')
+        Object.entries(data).filter(([, value]) => value !== undefined && value !== '')
       );
 
       await updateCredential(Number(id), filteredData as CredentialUpdateInput);
       showNotification('Credencial actualizada correctamente', 'success');
       navigate('/credenciales');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating credential:', error);
-      showNotification(error.response?.data?.detail || 'Error al actualizar la credencial', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al actualizar la credencial'), 'error');
     } finally {
       setSaving(false);
     }

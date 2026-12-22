@@ -6,22 +6,24 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import FilterListIcon from '@mui/icons-material/FilterList';
 
-export interface FilterOption {
+export type FilterValue = string | number | boolean | null;
+
+export interface FilterOption<T extends FilterValue = FilterValue> {
   label: string;
-  value: any;
+  value: T;
   color?: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning";
 }
 
-interface FilterBarProps {
+interface FilterBarProps<T extends FilterValue = FilterValue> {
   // Search
   searchTerm: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
   
   // Filters
-  filters?: FilterOption[];
-  activeFilter?: any;
-  onFilterChange?: (value: any) => void;
+  filters?: FilterOption<T>[];
+  activeFilter?: T;
+  onFilterChange?: (value: T) => void;
   
   // Actions
   rightActions?: React.ReactNode;  // Usually buttons next to search
@@ -35,7 +37,7 @@ interface FilterBarProps {
   sx?: SxProps<Theme>;
 }
 
-export const FilterBar: React.FC<FilterBarProps> = ({
+export function FilterBar<T extends FilterValue = FilterValue>({
   searchTerm,
   onSearchChange,
   searchPlaceholder = "Buscar...",
@@ -47,7 +49,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   statsLabel,
   showFilterIcon = true,
   sx
-}) => {
+}: FilterBarProps<T>) {
   return (
     <Paper 
       elevation={0} 

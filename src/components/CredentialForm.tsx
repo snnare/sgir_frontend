@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { getApiErrorMessage } from '../api/errors';
 import { 
   Box, TextField, Button, Stack, MenuItem, 
   InputAdornment, IconButton, CircularProgress, Typography, Divider,
@@ -13,7 +14,7 @@ import DnsIcon from '@mui/icons-material/Dns';
 import StorageIcon from '@mui/icons-material/Storage';
 import ComputerIcon from '@mui/icons-material/Computer';
 import { CredentialCreateSchema, type CredentialCreateInput, type Dbms, type Server } from '../api/types';
-import { createCredential, getDbms, testConnectionDb, testConnectionSsh, getServers } from '../api/infrastructureService';
+import { createCredential, getDbms, testConnectionDb, testConnectionSsh, getServers, type ConnectionTestRequest } from '../api/infrastructureService';
 import { useNotificationStore } from './GlobalNotification';
 import { useInfrastructureStore } from '../store/useInfrastructureStore';
 
@@ -22,8 +23,8 @@ interface CredentialFormProps {
   serverIp?: string;
   onSuccess?: (typeId: number) => void;
   isWizardMode?: boolean;
-  initialData?: any;
-  onSubmitData?: (data: CredentialCreateInput, extraData?: any) => Promise<void> | void;
+  initialData?: Partial<ExtendedCredentialInput> | null;
+  onSubmitData?: (data: CredentialCreateInput, extraData?: Record<string, unknown> | null) => Promise<void> | void;
   tipoAccesoFijo?: number;
   onBack?: () => void;
   isServerLegacy?: boolean;
@@ -78,11 +79,11 @@ export const CredentialForm = ({
     getValues,
     formState: { errors },
   } = useForm<ExtendedCredentialInput>({
-    resolver: zodResolver(CredentialCreateSchema) as any,
+    resolver: zodResolver(CredentialCreateSchema) as unknown as Resolver<ExtendedCredentialInput>,
     defaultValues: initialData || {
       id_servidor: serverId || 9999,
       id_estado_credencial: 1,
-      id_tipo_acceso: tipoAccesoFijo || '',
+      id_tipo_acceso: tipoAccesoFijo || undefined,
     }
   });
 
@@ -194,7 +195,7 @@ export const CredentialForm = ({
 
     setTesting(true);
     try {
-      const payload: any = {
+      const payload: ConnectionTestRequest = {
         direccion_ip: currentIp,
         puerto: values.puerto || (values.id_tipo_acceso === 1 ? 22 : undefined),
         usuario: values.usuario,
@@ -225,13 +226,9 @@ export const CredentialForm = ({
       } else {
         showNotification(response.message || 'La conexión falló', 'error');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error en Test Conexión:', error);
-      const detail = error.response?.data?.detail;
-      const message = Array.isArray(detail) 
-        ? detail.map((d: any) => d.msg).join(', ')
-        : (typeof detail === 'string' ? detail : 'Error al intentar conectar con el servidor');
-      showNotification(message, 'error');
+      showNotification(getApiErrorMessage(error, 'Error al intentar conectar con el servidor'), 'error');
     } finally {
       setTesting(false);
     }
@@ -261,7 +258,7 @@ export const CredentialForm = ({
       setLoading(true);
       try {
         await onSubmitData(payload, extraData);
-      } catch (err) {
+      } catch {
         // Handled in parent
       } finally {
         setLoading(false);
@@ -287,20 +284,16 @@ export const CredentialForm = ({
       await createCredential(payload);
       showNotification('Credencial guardada correctamente', 'success');
       if (onSuccess) onSuccess(payload.id_tipo_acceso);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving credentials:', error);
-      const detail = error.response?.data?.detail;
-      const message = Array.isArray(detail) 
-        ? detail.map((d: any) => `${d.loc?.[d.loc.length - 1] || 'Campo'}: ${d.msg}`).join(', ')
-        : (typeof detail === 'string' ? detail : 'Error al guardar la credencial');
-      showNotification(message, 'error');
+      showNotification(getApiErrorMessage(error, 'Error al guardar la credencial'), 'error');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit as any)} noValidate sx={{ width: '100%' }}>
+    <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate sx={{ width: '100%' }}>
       <Stack spacing={3}>
         
         {/* Selector de Servidor (Solo en modo Standalone) */}

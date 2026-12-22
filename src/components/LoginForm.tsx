@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { LoginSchema, type LoginInput } from '../api/types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from './GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useState, useEffect } from 'react';
 
 export const LoginForm = () => {
@@ -37,10 +38,8 @@ export const LoginForm = () => {
       await loginAction(data, rememberMe);
       showNotification('¡Bienvenido al sistema!', 'success');
       navigate('/');
-    } catch (err: any) {
-      const message = err.response?.data?.detail || 'Error en el inicio de sesión';
-      const formattedMessage = typeof message === 'string' ? message : JSON.stringify(message);
-      showNotification(formattedMessage, 'error');
+    } catch (err: unknown) {
+      showNotification(getApiErrorMessage(err, 'Error en el inicio de sesión'), 'error');
       console.error('Login failed', err);
     }
   };

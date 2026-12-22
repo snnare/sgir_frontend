@@ -3,7 +3,8 @@ import {
   Box, TextField, Button, Stack, MenuItem, InputAdornment, CircularProgress, Divider, Typography,
   Stepper, Step, StepLabel, Checkbox, ListItemText, Alert
 } from '@mui/material';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
+import { getApiErrorMessage } from '../api/errors';
 import { zodResolver } from '@hookform/resolvers/zod';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import HistoryIcon from '@mui/icons-material/History';
@@ -223,7 +224,7 @@ export const BackupPolicyForm = ({ initialData, isEdit = false }: Props) => {
     trigger,
     formState: { errors }
   } = useForm<BackupPolicyCreateInput>({
-    resolver: zodResolver(BackupPolicyCreateSchema) as any,
+    resolver: zodResolver(BackupPolicyCreateSchema) as unknown as Resolver<BackupPolicyCreateInput>,
     defaultValues: {
       nombre_politica: '',
       descripcion: '',
@@ -312,12 +313,13 @@ export const BackupPolicyForm = ({ initialData, isEdit = false }: Props) => {
               bases_datos_raw: rawDbs
             });
             showNotification('Política creada y bases de datos asociadas con éxito', 'success');
-          } catch (assocError: any) {
+          } catch (assocError: unknown) {
             console.error('Error al auto-asociar:', assocError);
             showNotification(
-              assocError.response?.data?.detail?.message || 
-              assocError.response?.data?.detail || 
-              'La política fue creada, pero ocurrió un error al asociar las bases de datos automáticamente.',
+              getApiErrorMessage(
+                assocError,
+                'La política fue creada, pero ocurrió un error al asociar las bases de datos automáticamente.'
+              ),
               'error'
             );
           }
@@ -327,9 +329,9 @@ export const BackupPolicyForm = ({ initialData, isEdit = false }: Props) => {
 
         navigate('/backups/politicas');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving policy:', error);
-      showNotification(error.response?.data?.detail || 'Error al guardar la política', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al guardar la política'), 'error');
     }
   };
 

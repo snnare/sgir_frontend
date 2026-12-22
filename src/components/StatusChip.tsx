@@ -5,6 +5,7 @@ export interface StatusConfig {
   color: "success" | "default" | "warning" | "error" | "info";
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const STATUS_MAP: Record<number, StatusConfig> = {
   1: { label: 'ACTIVO', color: 'success' },
   2: { label: 'INACTIVO', color: 'default' },

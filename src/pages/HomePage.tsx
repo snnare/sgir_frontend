@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { 
   Box, Typography, Button, Stack, 
   Tooltip, IconButton, Paper, Slide, useTheme, Skeleton
@@ -20,6 +20,7 @@ import { useMonitoringStore } from '../store/useMonitoringStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { deleteServer } from '../api/infrastructureService';
+import { getApiErrorMessage } from '../api/errors';
 import { useNotificationStore } from '../components/GlobalNotification';
 import { FilterBar } from '../components/FilterBar';
 import { FloatingActionGroup } from '../components/FloatingActionGroup';
@@ -87,24 +88,26 @@ export const HomePage = () => {
     fetchAlertsToday();
   }, [fetchServers, fetchCriticalities, fetchSchedulerStatus, fetchLiveCache, fetchDBLiveMetricsUnified, fetchAlertsToday]);
 
-  const startHideTimer = () => {
+  const isSchedulerRunning = schedulerStatus?.status === 'running';
+  const isSchedulerVisible = !isSchedulerRunning || showScheduler;
+
+  const startHideTimer = useCallback(() => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (schedulerStatus?.status === 'running') {
+    if (isSchedulerRunning) {
       hideTimerRef.current = setTimeout(() => setShowScheduler(false), 5000);
     }
-  };
+  }, [isSchedulerRunning]);
 
   useEffect(() => {
-    if (schedulerStatus?.status === 'running') {
+    if (isSchedulerRunning) {
       startHideTimer();
-    } else {
-      setShowScheduler(true);
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    } else if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
     }
     return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
-  }, [schedulerStatus?.status]);
+  }, [isSchedulerRunning, startHideTimer]);
 
   useEffect(() => {
     const startPolling = () => {
@@ -153,9 +156,9 @@ export const HomePage = () => {
           await deleteServer(id);
           showNotification('Servidor eliminado correctamente', 'success');
           fetchServers();
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting server:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar el servidor', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar el servidor'), 'error');
         }
       }
     });
@@ -167,10 +170,11 @@ export const HomePage = () => {
         await pauseMonitoring();
         showNotification('Monitoreo pausado', 'info');
       } else {
+        setShowScheduler(true);
         await resumeMonitoring();
         showNotification('Monitoreo reanudado', 'success');
       }
-    } catch (error: any) {
+    } catch {
       showNotification('Error al cambiar el estado del scheduler', 'error');
     }
   };
@@ -257,7 +261,7 @@ export const HomePage = () => {
     <Box sx={{ animation: 'fadeIn 0.5s ease-in-out', position: 'relative' }}>
       
       {/* --- ACTIVADOR POR HOVER (ESQUINA SUPERIOR DERECHA) --- */}
-      {isAdmin && !showScheduler && (
+      {isAdmin && !isSchedulerVisible && (
         <Box 
           onMouseEnter={() => {
             setShowScheduler(true);
@@ -277,7 +281,7 @@ export const HomePage = () => {
 
       {/* --- CONTROL FLOTANTE DEL SCHEDULER (TOP-RIGHT) --- */}
       {isAdmin && schedulerStatus && (
-        <Slide in={showScheduler} direction="left">
+        <Slide in={isSchedulerVisible} direction="left">
           <Paper 
             elevation={10}
             onMouseEnter={() => {
@@ -641,7 +645,7 @@ export const HomePage = () => {
                       setSelectedServerIds([]);
                       setSelectionModeActive(false);
                       fetchServers();
-                    } catch (error: any) {
+                    } catch (error: unknown) {
                       console.error('Error during bulk deletion:', error);
                       showNotification('Ocurrió un error al eliminar algunos servidores', 'error');
                       fetchServers();

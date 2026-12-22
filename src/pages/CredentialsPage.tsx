@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { getCredentials, deleteCredential } from '../api/infrastructureService';
 import { type CredentialEnriched } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { MetricCard } from '../components/MetricCard';
 import { FilterBar } from '../components/FilterBar';
@@ -45,6 +46,7 @@ export const CredentialsPage = () => {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleDelete = async (id: number, usuario: string) => {
@@ -58,9 +60,9 @@ export const CredentialsPage = () => {
           await deleteCredential(id);
           showNotification('Credencial eliminada correctamente', 'success');
           setCredentials(prev => prev.filter(c => c.id_credencial !== id));
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Error deleting credential:', error);
-          showNotification(error.response?.data?.detail || 'Error al eliminar la credencial', 'error');
+          showNotification(getApiErrorMessage(error, 'Error al eliminar la credencial'), 'error');
         }
       }
     });

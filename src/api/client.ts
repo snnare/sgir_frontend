@@ -36,7 +36,7 @@ api.interceptors.response.use(
             const detail = error.response.data?.detail;
             
             const errorMessage = Array.isArray(detail)
-                ? detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ')
+                ? detail.map((d: { msg?: string }) => d.msg || JSON.stringify(d)).join(', ')
                 : (typeof detail === 'string' ? detail : (detail ? JSON.stringify(detail) : null));
 
             switch (status) {

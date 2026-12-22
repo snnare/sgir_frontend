@@ -12,10 +12,21 @@ import StorageIcon from '@mui/icons-material/Storage';
 import { useNavigate } from 'react-router-dom';
 import { ServerCreateSchema, type ServerCreateInput } from '../api/types';
 import { createServer, checkServerByIp, pingServer, createInstance } from '../api/infrastructureService';
+import { getApiErrorMessage } from '../api/errors';
 import { useNotificationStore } from './GlobalNotification';
 import { CriticalitySelect } from './CriticalitySelect';
 import { StatusSelect } from './StatusSelect';
 import { useInfrastructureStore } from '../store/useInfrastructureStore';
+
+export interface WizardDbInstancePayload {
+  id_dbms: number;
+  nombre_instancia: string;
+  puerto: number;
+  sid?: string;
+  id_estado?: number;
+  id_estado_instancia?: number;
+  parametros_conexion?: Record<string, unknown>;
+}
 
 interface ServerFormProps {
   onSuccess?: (serverId: number, ip: string) => void;
@@ -23,13 +34,11 @@ interface ServerFormProps {
   monitoreoDb?: boolean;
   isWizardMode?: boolean;
   initialData?: ServerCreateInput | null;
-  initialDbInstance?: {
-    id_dbms: number;
-    nombre_instancia: string;
-    puerto: number;
-    sid?: string;
-  } | null;
-  onSubmitData?: (serverData: ServerCreateInput, dbInstanceData?: any) => Promise<void> | void;
+  initialDbInstance?: WizardDbInstancePayload | null;
+  onSubmitData?: (
+    serverData: ServerCreateInput,
+    dbInstanceData?: WizardDbInstancePayload | null
+  ) => Promise<void> | void;
 }
 
 export const ServerForm = ({ 
@@ -122,7 +131,7 @@ export const ServerForm = ({
         showNotification('IP disponible para registro, pero el servidor NO responde al ping', 'warning');
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error checking IP/Ping:', error);
       showNotification('Error al verificar la IP o conectividad', 'error');
     } finally {
@@ -143,22 +152,22 @@ export const ServerForm = ({
     };
     
     if (isWizardMode && onSubmitData) {
-      let dbInstancePayload = null;
+      let dbInstancePayload: WizardDbInstancePayload | null = null;
       if (monitoreoDb && dbmsId) {
         dbInstancePayload = {
           nombre_instancia: nombreInstancia.trim() || `${data.nombre_servidor}_${selectedDbmsObj?.nombre_dbms.replace(/\s+/g, '')}`,
           puerto: Number(puerto),
           id_dbms: Number(dbmsId),
+          sid: isOracle && sid.trim() ? sid.trim() : undefined,
           id_estado: 1, // Activo
           id_estado_instancia: 1, // Retrocompatibilidad
           parametros_conexion: isOracle && sid.trim() ? { sid: sid.trim() } : {}
         };
-        console.log("LOG: [ServerForm - Wizard] Mandando sid en parametros_conexion:", isOracle && sid.trim() ? sid.trim() : "ninguno");
       }
       setLoading(true);
       try {
         await onSubmitData(payload, dbInstancePayload);
-      } catch (error) {
+      } catch {
         // Handled in parent
       } finally {
         setLoading(false);
@@ -166,7 +175,6 @@ export const ServerForm = ({
       return;
     }
 
-    console.log('Enviando payload al backend:', JSON.stringify(payload, null, 2));
     setLoading(true);
     try {
       // 1. Registrar el Servidor
@@ -184,13 +192,12 @@ export const ServerForm = ({
             id_estado_instancia: 1, // Retrocompatibilidad
             parametros_conexion: isOracle && sid.trim() ? { sid: sid.trim() } : {}
           };
-          console.log("LOG: [ServerForm - Standalone] Mandando sid en parametros_conexion:", isOracle && sid.trim() ? sid.trim() : "ninguno");
           
           await createInstance(instancePayload);
           showNotification('Servidor e instancia DBMS registrados correctamente', 'success');
-        } catch (dbError: any) {
+        } catch (dbError: unknown) {
           console.error('Error al registrar la instancia DBMS:', dbError);
-          showNotification(`Servidor creado, pero falló el registro de la instancia: ${dbError.response?.data?.detail || dbError.message}`, 'warning');
+          showNotification(`Servidor creado, pero falló el registro de la instancia: ${getApiErrorMessage(dbError)}`, 'warning');
         }
       } else {
         showNotification('Servidor registrado correctamente', 'success');
@@ -202,18 +209,8 @@ export const ServerForm = ({
         // Redirigimos al Wizard de configuración con el ID del servidor recién creado
         navigate(`/setup-wizard/${newServer.id_servidor}`); 
       }
-    } catch (error: any) {
-      if (error.response?.status === 422) {
-        const details = error.response.data.detail;
-        const errorMessage = Array.isArray(details) 
-          ? details.map((d: any) => `${d.loc[d.loc.length - 1]}: ${d.msg}`).join(', ')
-          : 'Error de validación en el servidor';
-        showNotification(`Error: ${errorMessage}`, 'error');
-      } else if (error.response?.status === 400) {
-        showNotification(error.response.data.detail || 'Ya existe un servidor con esa IP', 'error');
-      } else {
-        showNotification('Error al registrar el servidor', 'error');
-      }
+    } catch (error: unknown) {
+      showNotification(`Error: ${getApiErrorMessage(error, 'Error al registrar el servidor')}`, 'error');
     } finally {
       setLoading(false);
     }

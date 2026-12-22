@@ -9,6 +9,7 @@ import SyncIcon from '@mui/icons-material/Sync';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import axios from 'axios';
+import { getApiErrorMessage } from '../api/errors';
 import { discoverFilesystems, upsertPartition, getPartitionsByServer, deletePartition } from '../api/infrastructureService';
 import { type Filesystem, type PartitionResponse } from '../api/types';
 import { useNotificationStore } from './GlobalNotification';
@@ -53,12 +54,12 @@ export const DiskManager = ({ serverId }: DiskManagerProps) => {
       });
       setLabels(initialLabels);
       
-    } catch (err: any) {
-      if (axios.isCancel(err) || err.name === 'CanceledError') {
+    } catch (err: unknown) {
+      if (axios.isCancel(err) || (err instanceof Error && err.name === 'CanceledError')) {
         return; // Silently ignore request abortion on unmount
       }
       console.error(err);
-      setError(err.response?.data?.detail || 'Error al conectar por SSH para descubrir discos. Verifique las credenciales.');
+      setError(getApiErrorMessage(err, 'Error al conectar por SSH para descubrir discos. Verifique las credenciales.'));
     } finally {
       setLoading(false);
     }
@@ -93,9 +94,9 @@ export const DiskManager = ({ serverId }: DiskManagerProps) => {
           // Recargar particiones registradas para reflejar el estado en la UI sin re-escanear por SSH
           const registeredRes = await getPartitionsByServer(serverId);
           setRegisteredPartitions(registeredRes);
-      } catch (err: any) {
+      } catch (err: unknown) {
           console.error(err);
-          showNotification(`Error al sincronizar partición: ${err.response?.data?.detail || err.message}`, 'error');
+          showNotification(`Error al sincronizar partición: ${getApiErrorMessage(err)}`, 'error');
       } finally {
           setSyncing(null);
       }
@@ -112,9 +113,9 @@ export const DiskManager = ({ serverId }: DiskManagerProps) => {
           // Recargar particiones registradas para reflejar el estado en la UI sin re-escanear por SSH
           const registeredRes = await getPartitionsByServer(serverId);
           setRegisteredPartitions(registeredRes);
-      } catch (err: any) {
+      } catch (err: unknown) {
           console.error(err);
-          showNotification(`Error al desvincular partición: ${err.response?.data?.detail || err.message}`, 'error');
+          showNotification(`Error al desvincular partición: ${getApiErrorMessage(err)}`, 'error');
       } finally {
           setSyncing(null);
       }

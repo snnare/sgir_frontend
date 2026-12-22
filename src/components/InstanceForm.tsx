@@ -12,6 +12,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfrastructureStore } from '../store/useInfrastructureStore';
 import { useNotificationStore } from './GlobalNotification';
 import { createInstance } from '../api/infrastructureService';
+import { getApiErrorMessage } from '../api/errors';
 
 export const InstanceForm = () => {
   const navigate = useNavigate();
@@ -54,6 +55,7 @@ export const InstanceForm = () => {
   useEffect(() => {
     if (selectedDbmsObj) {
       const name = selectedDbmsObj.nombre_dbms.toLowerCase();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (name.includes('mysql')) setPuerto('3306');
       else if (name.includes('oracle')) setPuerto('1521');
       else if (name.includes('mongo')) setPuerto('27017');
@@ -70,7 +72,7 @@ export const InstanceForm = () => {
     }
 
     // Construir parametros_conexion
-    let parametros_conexion: Record<string, any> | null = null;
+    let parametros_conexion: Record<string, unknown> | null = null;
     
     if (isOracle) {
       const oracleParams: Record<string, string> = {};
@@ -93,7 +95,7 @@ export const InstanceForm = () => {
           ...parametros_conexion,
           ...parsed
         };
-      } catch (err) {
+      } catch {
         showNotification('El campo de Parámetros Avanzados debe ser un JSON válido', 'error');
         return;
       }
@@ -109,18 +111,14 @@ export const InstanceForm = () => {
       parametros_conexion
     };
 
-    if (isOracle) {
-      console.log("LOG: [InstanceForm] Mandando sid en parametros_conexion:", parametros_conexion?.sid || "ninguno");
-    }
-
     try {
       await createInstance(payload);
       showNotification('Instancia DBMS creada correctamente', 'success');
       navigate('/');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error creating instance:', error);
       showNotification(
-        error.response?.data?.detail || 'Ocurrió un error al crear la instancia DBMS',
+        getApiErrorMessage(error, 'Ocurrió un error al crear la instancia DBMS'),
         'error'
       );
     }

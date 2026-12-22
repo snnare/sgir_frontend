@@ -11,6 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { getServerById, updateServer } from '../api/infrastructureService';
 import { ServerUpdateSchema, type ServerUpdateInput } from '../api/types';
 import { useNotificationStore } from '../components/GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 import { CriticalitySelect } from '../components/CriticalitySelect';
 import { StatusSelect } from '../components/StatusSelect';
 import { BackButton } from '../components/BackButton';
@@ -79,9 +80,9 @@ export const UpdateServerInfoPage = () => {
       await updateServer(Number(id), filteredData as ServerUpdateInput);
       showNotification('Servidor actualizado correctamente', 'success');
       navigate('/');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating server:', error);
-      showNotification(error.response?.data?.detail || 'Error al actualizar el servidor', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al actualizar el servidor'), 'error');
     } finally {
       setSaving(false);
     }

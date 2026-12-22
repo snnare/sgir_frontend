@@ -10,6 +10,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { UserUpdateSchema, type UserUpdateInput } from '../api/types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from './GlobalNotification';
+import { getApiErrorMessage } from '../api/errors';
 
 interface ProfileFormProps {
   onCancel: () => void;
@@ -41,10 +42,9 @@ export const ProfileForm = ({ onCancel, onSuccess }: ProfileFormProps) => {
       await updateUser(data);
       showNotification('Perfil actualizado correctamente', 'success');
       onSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating profile:', error);
-      const errorMessage = error.response?.data?.detail || 'Error al actualizar el perfil';
-      showNotification(typeof errorMessage === 'string' ? errorMessage : 'Error de validación', 'error');
+      showNotification(getApiErrorMessage(error, 'Error al actualizar el perfil'), 'error');
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getApiErrorMessage } from '../api/errors';
 import { 
     getBackupPolicies, createBackupPolicy, updateBackupPolicy, deleteBackupPolicy,
     getBackupPaths, getBackupHistory, createBackupPath, updateBackupPath, deleteBackupPath
@@ -36,8 +37,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
         try {
             const policies = await getBackupPolicies();
             set({ policies, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -50,8 +51,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 loading: false 
             });
             return newPolicy;
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -64,8 +65,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 policies: get().policies.map(p => p.id_politica === id ? updatedPolicy : p),
                 loading: false 
             });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -78,8 +79,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 policies: get().policies.filter(p => p.id_politica !== id),
                 loading: false 
             });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -89,8 +90,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
         try {
             const paths = await getBackupPaths();
             set({ paths, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 
@@ -102,8 +103,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 paths: [...get().paths, newPath], 
                 loading: false 
             });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -116,8 +117,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 paths: get().paths.map(p => p.id_ruta === id ? updatedPath : p),
                 loading: false 
             });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -130,8 +131,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
                 paths: get().paths.filter(p => p.id_ruta !== id),
                 loading: false 
             });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
             throw err;
         }
     },
@@ -141,8 +142,8 @@ export const useBackupStore = create<BackupState>((set, get) => ({
         try {
             const history = await getBackupHistory();
             set({ history, loading: false });
-        } catch (err: any) {
-            set({ error: err.message, loading: false });
+        } catch (err: unknown) {
+            set({ error: getApiErrorMessage(err), loading: false });
         }
     },
 }));
