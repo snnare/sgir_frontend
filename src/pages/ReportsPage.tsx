@@ -2,7 +2,7 @@ import { Box, Typography, Grid, Paper, Card, CardContent, Button, Stack, Circula
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import StorageIcon from '@mui/icons-material/Storage';
 import DownloadIcon from '@mui/icons-material/Download';
-import api from '../api/client';
+import api, { LONG_REQUEST_TIMEOUT } from '../api/client';
 import { useNotificationStore } from '../components/GlobalNotification';
 import { useAlertStore } from '../store/useAlertStore';
 import { useState } from 'react';
@@ -16,14 +16,21 @@ export const ReportsPage = () => {
     setDownloading(endpoint);
     showNotification(`Generando y descargando ${label}...`, 'info');
     try {
-      const response = await api.get(endpoint, { responseType: 'blob' });
+      const response = await api.get(endpoint, {
+        responseType: 'blob',
+        timeout: LONG_REQUEST_TIMEOUT,
+      });
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      try {
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        window.URL.revokeObjectURL(url);
+      }
       showNotification(`${label} descargado exitosamente`, 'success');
     } catch (error) {
       console.error(`Error downloading ${label}:`, error);

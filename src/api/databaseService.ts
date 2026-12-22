@@ -1,4 +1,4 @@
-import api from './client';
+import api, { LONG_REQUEST_TIMEOUT } from './client';
 import { z } from 'zod';
 import { 
     DBGlobalSummarySchema, type DBGlobalSummary,
@@ -29,7 +29,9 @@ export const databaseService = {
      * 3. Dispara un escaneo masivo (Auto-descubrimiento y recolección concurrente) en el backend.
      */
     async triggerDiscoverAll(): Promise<DBDiscoveryResponse> {
-        const { data } = await api.post('/m2/inventory/discover-all');
+        const { data } = await api.post('/m2/inventory/discover-all', undefined, {
+            timeout: LONG_REQUEST_TIMEOUT,
+        });
         return DBDiscoveryResponseSchema.parse(data);
     },
 
@@ -37,7 +39,9 @@ export const databaseService = {
      * 4. Forzar la recolección manual/ad-hoc de métricas para una instancia específica.
      */
     async refreshInstanceMetrics(instanciaId: number): Promise<DBInstanceHealth> {
-        const { data } = await api.post(`/m2/inventory/instance/${instanciaId}/refresh`);
+        const { data } = await api.post(`/m2/inventory/instance/${instanciaId}/refresh`, undefined, {
+            timeout: LONG_REQUEST_TIMEOUT,
+        });
         return DBInstanceHealthSchema.parse(data);
     }
 };

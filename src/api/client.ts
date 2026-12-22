@@ -2,12 +2,14 @@ import axios from 'axios'
 import { useNotificationStore } from '../components/GlobalNotification'
 import { useAuthStore } from '../store/useAuthStore'
 
+export const LONG_REQUEST_TIMEOUT = 120_000;
+
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL,
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 10000,
+    timeout: 15_000,
 });
 
 // Interceptor para inyectar el token

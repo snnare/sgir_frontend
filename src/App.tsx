@@ -34,6 +34,10 @@ import { BackupDiscoveryPage } from './pages/BackupDiscoveryPage';
 import { MonitoringLogsPage } from './pages/MonitoringLogsPage';
 import { MonitoringAlertsPage } from './pages/MonitoringAlertsPage';
 import { DashboardLayout } from './layouts/DashboardLayout';
+import { GlobalNotification } from './components/GlobalNotification';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { AlertDialog } from './components/AlertDialog';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Componente para proteger rutas que requieren autenticación
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -66,10 +70,6 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   return children;
 };
 
-import { GlobalNotification } from './components/GlobalNotification';
-import { ConfirmDialog } from './components/ConfirmDialog';
-import { AlertDialog } from './components/AlertDialog';
-
 function App() {
   const mode = useThemeStore((state) => state.mode);
   const { checkAuth, status } = useAuthStore();
@@ -100,8 +100,9 @@ function App() {
       <GlobalNotification />
       <ConfirmDialog />
       <AlertDialog />
-      <BrowserRouter>
-        <Routes>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <Routes>
           {/* Rutas Públicas */}
           <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
@@ -134,10 +135,11 @@ function App() {
             <Route path="reportes" element={<ReportsPage />} />
           </Route>
 
-          {/* Redirección por defecto */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+            {/* Redirección por defecto */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
     </ThemeProvider>
   );
 }

@@ -1,4 +1,4 @@
-import api from './client';
+import api, { LONG_REQUEST_TIMEOUT } from './client';
 import { 
     AlertSchema, type Alert, 
     AlertLevelSchema, type AlertLevel, 
@@ -113,7 +113,11 @@ export const getMongoDBMetrics = async (serverId: number, credId: number): Promi
 };
 
 export const discoverBackups = async (serverId: number, credId: number, pathId: number): Promise<ServerBackupDiscoveryResponse> => {
-    const { data } = await api.post(`/m3/inventory/discover-backups-server/${serverId}/${credId}/${pathId}`);
+    const { data } = await api.post(
+        `/m3/inventory/discover-backups-server/${serverId}/${credId}/${pathId}`,
+        undefined,
+        { timeout: LONG_REQUEST_TIMEOUT }
+    );
     return ServerBackupDiscoveryResponseSchema.parse(data);
 };
 
@@ -125,18 +129,26 @@ export const discoverBackupsCustom = async (
     deep: boolean = true
 ): Promise<ServerBackupDiscoveryResponse> => {
     const { data } = await api.post(
-        `/m3/inventory/discover-backups-custom/${serverId}/${credId}/${pathId}?days=${days}&deep=${deep}`
+        `/m3/inventory/discover-backups-custom/${serverId}/${credId}/${pathId}?days=${days}&deep=${deep}`,
+        undefined,
+        { timeout: LONG_REQUEST_TIMEOUT }
     );
     return ServerBackupDiscoveryResponseSchema.parse(data);
 };
 
 export const discoverInstanceBackups = async (instanceId: number, credId: number, pathId: number): Promise<BackupDiscoveryResponse> => {
-    const { data } = await api.post(`/m3/inventory/discover-backups/${instanceId}/${credId}/${pathId}`);
+    const { data } = await api.post(
+        `/m3/inventory/discover-backups/${instanceId}/${credId}/${pathId}`,
+        undefined,
+        { timeout: LONG_REQUEST_TIMEOUT }
+    );
     return BackupDiscoveryResponseSchema.parse(data);
 };
 
 export const discoverAllBackups = async (): Promise<GlobalBackupDiscoveryResponse> => {
-    const { data } = await api.post('/m3/inventory/discover-all-backups');
+    const { data } = await api.post('/m3/inventory/discover-all-backups', undefined, {
+        timeout: LONG_REQUEST_TIMEOUT,
+    });
     return GlobalBackupDiscoveryResponseSchema.parse(data);
 };
 

@@ -95,27 +95,20 @@ export const useAuthStore = create<AuthState>()(
             clearError: () => set({ error: null }),
 
             checkAuth: async () => {
-                const { token, user, status } = get();
-                
+                const { token } = get();
+
                 // Si no hay token, no estamos autenticados
                 if (!token) {
                     set({ status: 'unauthenticated', user: null });
                     return;
                 }
 
-                // Si ya tenemos el usuario y el estado es autenticado (viniendo de persistencia),
-                // no bloqueamos la UI con una nueva petición.
-                if (user && status === 'authenticated') {
-                    return;
-                }
-
-                // Si tenemos token pero no usuario (o queremos refrescar), llamamos a la API
+                // Siempre validar el token contra el backend al recargar para detectar expiración o revocación
                 set({ status: 'loading' });
                 try {
                     const userData = await getMe();
                     set({ user: userData, status: 'authenticated' });
-                } catch (error) {
-                    // Si el token es inválido o expiró
+                } catch {
                     set({ user: null, token: null, status: 'unauthenticated' });
                 }
             },
